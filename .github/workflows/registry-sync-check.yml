@@ -11,6 +11,8 @@ on:
       - 'packages/ui/src/lib/components/**'
       - 'packages/ui/src/public-api.ts'
       - 'registry/**'
+      - 'packages/cli/package.json'
+      - 'apps/docs/src/app/pages/changelog/component-changelog.ts'
 
 permissions:
   contents: read

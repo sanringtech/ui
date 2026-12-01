@@ -34,6 +34,8 @@ const DOCS_BLOCK_PAGES_DIR = join(REPO_ROOT, 'apps/docs/src/app/pages/blocks');
 const DOCS_BLOCKS_CATALOG_PATH = join(DOCS_BLOCK_PAGES_DIR, 'blocks.catalog.ts');
 const MCP_SOURCE_PATH = join(REPO_ROOT, 'packages/cli/src/commands/mcp.ts');
 const MCP_DOCS_PAGE_PATH = join(REPO_ROOT, 'apps/docs/src/app/pages/mcp/mcp-page.component.ts');
+const CLI_PACKAGE_JSON_PATH = join(REPO_ROOT, 'packages/cli/package.json');
+const DOCS_CHANGELOG_PATH = join(REPO_ROOT, 'apps/docs/src/app/pages/changelog/component-changelog.ts');
 
 // Directories under packages/ui/src/lib/components that are shared code, not
 // a component with its own registry/docs entry.
@@ -389,6 +391,26 @@ diffSurfaces({
   onlyInBFails: true,
   gapKey: 'mcpToolsVsDocs',
 });
+
+// 11. Docs changelog ↔ published CLI version. The home hero shows
+//     `cliVersionChangelog[0].version`, which is hand-maintained, while
+//     packages/cli/package.json is bumped by the changesets "Version Packages"
+//     PR. Warn (not fail) so that bot PR isn't blocked; the docs entry is
+//     expected to follow in a separate docs commit.
+{
+  const cliVersion = JSON.parse(readFileSync(CLI_PACKAGE_JSON_PATH, 'utf-8')).version;
+  const changelogSource = readFileSync(DOCS_CHANGELOG_PATH, 'utf-8');
+  const latestDocsVersion = changelogSource
+    .split('cliVersionChangelog')[1]
+    ?.match(/version:\s*'([^']+)'/)?.[1];
+  if (latestDocsVersion !== cliVersion) {
+    warn('Docs changelog does not match the @sanring/cli version (the docs home hero shows cliVersionChangelog[0].version)', [
+      `packages/cli/package.json version: ${cliVersion}`,
+      `cliVersionChangelog[0].version: ${latestDocsVersion ?? '(not found)'}`,
+      `Add a ${cliVersion} entry at the top of apps/docs/src/app/pages/changelog/component-changelog.ts`,
+    ]);
+  }
+}
 
 const specCheck = spawnSync(process.execPath, [join(__dirname, 'generate-specs.mjs'), '--check'], {
   encoding: 'utf8',

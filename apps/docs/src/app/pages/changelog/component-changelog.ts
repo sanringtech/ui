@@ -39,6 +39,46 @@ function isPatch(version: string): boolean {
  */
 export const cliVersionChangelog: readonly CliVersionEntry[] = [
   {
+    version: '0.35.2',
+    date: '2026-12-01',
+    changes: [
+      {
+        type: 'added',
+        notable: true,
+        componentIds: ['sidebar'],
+        text: '`sidebar` gets a mobile mode: below `mobileBreakpoint` (default 768px) it renders as a modal off-canvas drawer built on `sheet`, toggled by `sanringSidebarTrigger`, with new `mobile`, `mobileBreakpoint`, `mobileClass` and `mobileCloseAriaLabel` inputs and `isMobile` / `openMobile` / `setOpenMobile` on the sidebar context.',
+      },
+      {
+        type: 'added',
+        notable: true,
+        text: 'MCP server adds `init_project`, `remove_component`, `update_component` and read-only `get_theme_tokens`, `get_component_spec` now accepts block names, and CLI-spawning tools validate `name` against the registry so flags cannot be injected.',
+      },
+      {
+        type: 'changed',
+        blockIds: ['dashboard-shell'],
+        text: '`block/dashboard-shell` is responsive: below 768px the sidebar becomes an off-canvas drawer opened from the header trigger and the content area spans the full width.',
+      },
+      {
+        type: 'fixed',
+        componentIds: ['dialog', 'sheet', 'toast'],
+        text: 'On narrow screens `dialog` keeps a 1rem margin and scrolls within `100dvh - 2rem`, `sheet` panels scroll internally and are capped at the viewport height, and `toaster` stacks span the viewport minus margins; desktop sizing is unchanged.',
+      },
+      {
+        type: 'fixed',
+        blockIds: ['login', 'table-page', 'account-menu'],
+        text: 'Block accessibility fixes: the `block/login` "Remember me" label is linked to its checkbox, `block/table-page` labels its status filter and row-actions column, and the `block/account-menu` trigger label includes the badge count.',
+      },
+      {
+        type: 'fixed',
+        text: 'Third-party registries (`--registry`, `github:owner/repo`) can no longer write outside the project: names must be lowercase kebab-case, file paths may not be absolute or contain `..`, and every file read, write and delete checks that the resolved path stays inside the target directory.',
+      },
+      {
+        type: 'fixed',
+        text: '`theme.css` light tokens apply for `data-theme="light"` on `<html>`, `<body>` or any subtree and follow `prefers-color-scheme: light` when no `data-theme` is set; `data-theme="dark"` still forces dark.',
+      },
+    ],
+  },
+  {
     version: '0.35.1',
     date: '2026-11-21',
     changes: [
