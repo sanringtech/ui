@@ -19,7 +19,7 @@ export const blocksTranslations = {
   'blocks.dashboard.body':
     'Persistent app chrome: sidebar, breadcrumbs, and a user menu. Project your page into ng-content.',
   'blocks.dashboard.scenario':
-    'Use this when you need a standard authenticated app frame — left nav, top breadcrumb trail, and account menu — and want the page body to stay in your router outlet.',
+    'Use this when you need a standard authenticated app frame — left nav, top breadcrumb trail, and account menu — and want the page body to stay in your router outlet. Below 768px the sidebar turns into an off-canvas drawer opened from the header trigger, and the content area spans the full width.',
   'blocks.dashboard.composition':
     'Assembles sidebar for navigation, breadcrumb for location, avatar plus dropdown-menu for the user menu, and badge for optional nav counts.',
 

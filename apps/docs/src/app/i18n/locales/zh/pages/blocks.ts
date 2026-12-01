@@ -19,7 +19,7 @@ export const blocksTranslations = {
   'blocks.dashboard.body':
     '持久的 app chrome：側欄、麵包屑、使用者選單。頁面內容用 ng-content 投影進去。',
   'blocks.dashboard.scenario':
-    '適合已登入後的標準 app 外框：左側導覽、上方麵包屑、帳號選單；頁面本體放在 router outlet / ng-content。',
+    '適合已登入後的標準 app 外框：左側導覽、上方麵包屑、帳號選單；頁面本體放在 router outlet / ng-content。寬度低於 768px 時側欄會變成由 header trigger 開啟的 off-canvas 抽屜，內容區佔滿整個寬度。',
   'blocks.dashboard.composition':
     '用 sidebar 做導覽、breadcrumb 顯示位置、avatar + dropdown-menu 做使用者選單，badge 可選顯示導覽計數。',
 
