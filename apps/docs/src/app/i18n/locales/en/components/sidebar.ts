@@ -49,6 +49,14 @@ export const sidebarTranslations = {
     'Controls the expanded state. Supports two-way binding with [(open)]. Ignored when collapsible is none.',
   'sidebar.api.collapsible.description':
     'Defines the closed behavior: none stays open, offcanvas collapses to zero width, and icon keeps a compact rail.',
+  'sidebar.api.mobile.description':
+    "Behavior below mobileBreakpoint. 'drawer' renders the sidebar as a modal off-canvas drawer (backdrop, Escape to close, focus trap, scroll lock) opened by sanringSidebarTrigger; 'none' keeps the inline layout. collapsible none sidebars always stay inline. Set on sanring-sidebar-provider when one is present.",
+  'sidebar.api.mobileBreakpoint.description':
+    'Viewport width in px below which mobile mode applies. Defaults to the Tailwind md breakpoint (768). SSR always renders the desktop layout.',
+  'sidebar.api.mobileClass.description':
+    'Extra classes merged into the mobile drawer panel (sanring-sidebar only). Override the drawer width with the --sanring-sidebar-mobile-width CSS variable (default 18rem).',
+  'sidebar.api.mobileCloseAriaLabel.description':
+    'Accessible label of the close button inside the mobile drawer (sanring-sidebar only).',
   'sidebar.api.class.description': 'Merges extra classes into the sidebar or slot host element.',
   'sidebar.api.role.description':
     'Landmark role for the sidebar root. Use navigation when the whole region is navigation.',
@@ -61,12 +69,12 @@ export const sidebarTranslations = {
   'sidebar.api.disabled.description':
     'Disables a sanringSidebarMenuButton, preventing click activation and adding disabled semantics.',
   'sidebar.accessibility.description':
-    'Sidebar renders a named complementary landmark by default. Menu button and action directives preserve native button/link behavior and give non-native hosts button role, focus, and keyboard activation. Use Sheet when the sidebar must appear as a modal mobile overlay.',
+    'Sidebar renders a named complementary landmark by default. Menu button and action directives preserve native button/link behavior and give non-native hosts button role, focus, and keyboard activation. Below the mobile breakpoint the sidebar becomes a modal drawer (role="dialog", aria-modal) that traps focus, closes on Escape or backdrop click, and returns focus to the trigger; the trigger then exposes aria-haspopup="dialog" and aria-expanded for the drawer.',
   'sidebar.keyboard.description':
     'Native controls keep their browser behavior; non-native menu controls support button keyboard behavior.',
   'sidebar.keyboard.tab': 'Moves through focusable controls and links in document order.',
   'sidebar.keyboard.enterSpace':
     'Activates buttons. Anchors activate with Enter according to native browser behavior.',
   'sidebar.stateModel.description':
-    "open describes whether the sidebar is expanded. collapsible controls what closed means: 'offcanvas' removes the layout width, while 'icon' keeps an icon rail. For external header buttons, control [(open)] directly; sanringSidebarTrigger is intended for descendants of sanring-sidebar.",
+    "open describes whether the sidebar is expanded. collapsible controls what closed means: 'offcanvas' removes the layout width, while 'icon' keeps an icon rail. For external header buttons, control [(open)] directly; sanringSidebarTrigger is intended for descendants of sanring-sidebar. On mobile (isMobile() is true) the drawer has its own openMobile state: toggle() and sanringSidebarTrigger open/close the drawer without changing open, and isOpen() reports true so the drawer renders the expanded layout.",
 } as const;

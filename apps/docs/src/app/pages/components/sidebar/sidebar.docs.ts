@@ -90,6 +90,30 @@ export const sidebarPage = {
       descriptionKey: 'sidebar.api.collapsible.description',
     },
     {
+      property: 'mobile',
+      type: "'drawer' | 'none'",
+      defaultValue: "'drawer'",
+      descriptionKey: 'sidebar.api.mobile.description',
+    },
+    {
+      property: 'mobileBreakpoint',
+      type: 'number',
+      defaultValue: '768',
+      descriptionKey: 'sidebar.api.mobileBreakpoint.description',
+    },
+    {
+      property: 'mobileClass',
+      type: 'string',
+      defaultValue: 'undefined',
+      descriptionKey: 'sidebar.api.mobileClass.description',
+    },
+    {
+      property: 'mobileCloseAriaLabel',
+      type: 'string',
+      defaultValue: "'Close sidebar'",
+      descriptionKey: 'sidebar.api.mobileCloseAriaLabel.description',
+    },
+    {
       property: 'class',
       type: 'string',
       defaultValue: "''",

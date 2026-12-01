@@ -6,6 +6,7 @@ export * from './sidebar-group.component';
 export * from './sidebar-group-content.component';
 export * from './sidebar-group-label.component';
 export * from './sidebar-header.component';
+export * from './sidebar-media-query';
 export * from './sidebar-inset.directive';
 export * from './sidebar-menu-action.directive';
 export * from './sidebar-menu-badge.component';

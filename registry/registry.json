@@ -673,6 +673,9 @@
       "sharedDeps": [
         "utils"
       ],
+      "componentDeps": [
+        "sheet"
+      ],
       "files": [
         "sidebar/sidebar.component.ts",
         "sidebar/sidebar-trigger.directive.ts",
@@ -693,6 +696,7 @@
         "sidebar/sidebar-rail.directive.ts",
         "sidebar/sidebar.type.ts",
         "sidebar/sidebar-context.ts",
+        "sidebar/sidebar-media-query.ts",
         "sidebar/sidebar-provider.component.ts",
         "sidebar/index.ts"
       ]
