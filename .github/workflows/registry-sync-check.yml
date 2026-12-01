@@ -12,13 +12,16 @@ on:
       - 'packages/ui/src/public-api.ts'
       - 'registry/**'
 
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Verify component is consistent across registry, packages/ui, public-api and docs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Run registry sync check
         run: node packages/cli/scripts/check-registry-sync.mjs
