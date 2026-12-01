@@ -46,6 +46,12 @@ async function prepareStableScreenshot(page: Page, theme: Theme, path: string): 
     `,
   });
   await page.evaluate(() => window.scrollTo(0, 0));
+  // The home hero badge reads packages/cli/package.json, which every release
+  // bumps. Pin its text to the value in the committed baselines so version
+  // bumps (including the bot "Version Packages" PR) never fail visual checks.
+  await page
+    .locator('[data-testid="home-release-version"]')
+    .evaluateAll((nodes) => nodes.forEach((node) => (node.textContent = 'v0.35.2')));
 }
 
 for (const theme of ['light', 'dark'] as const) {

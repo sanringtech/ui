@@ -392,10 +392,13 @@ diffSurfaces({
   gapKey: 'mcpToolsVsDocs',
 });
 
-// 11. Docs changelog ↔ published CLI version. The home hero shows
-//     `cliVersionChangelog[0].version`, which is hand-maintained, while
-//     packages/cli/package.json is bumped by the changesets "Version Packages"
-//     PR. Warn (not fail) so that bot PR isn't blocked; the docs entry is
+// 11. Docs changelog ↔ published CLI version. The home hero badge reads
+//     packages/cli/package.json directly (apps/docs/src/app/cli-version.ts),
+//     so it is always correct; this only reminds that the hand-maintained
+//     version notes (and the "Updated" badges derived from
+//     `cliVersionChangelog[0]`) lack an entry for the release. Until then the
+//     badge links to packages/cli/CHANGELOG.md on GitHub. Warn (not fail) so
+//     the changesets "Version Packages" PR isn't blocked; the docs entry is
 //     expected to follow in a separate docs commit.
 {
   const cliVersion = JSON.parse(readFileSync(CLI_PACKAGE_JSON_PATH, 'utf-8')).version;
@@ -404,7 +407,7 @@ diffSurfaces({
     .split('cliVersionChangelog')[1]
     ?.match(/version:\s*'([^']+)'/)?.[1];
   if (latestDocsVersion !== cliVersion) {
-    warn('Docs changelog does not match the @sanring/cli version (the docs home hero shows cliVersionChangelog[0].version)', [
+    warn('Docs version notes have no entry for the current @sanring/cli version (home hero badge falls back to CHANGELOG.md on GitHub)', [
       `packages/cli/package.json version: ${cliVersion}`,
       `cliVersionChangelog[0].version: ${latestDocsVersion ?? '(not found)'}`,
       `Add a ${cliVersion} entry at the top of apps/docs/src/app/pages/changelog/component-changelog.ts`,

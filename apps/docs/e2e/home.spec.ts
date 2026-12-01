@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 test.describe('home page', () => {
@@ -15,6 +17,17 @@ test.describe('home page', () => {
     await expect(page.getByRole('button', { name: 'Browse components' })).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
+  });
+
+  test('hero release badge shows the @sanring/cli package version', async ({ page }) => {
+    // Read at test time, so a "Version Packages" bump never needs a test edit.
+    const { version } = JSON.parse(
+      readFileSync(join(__dirname, '../../../packages/cli/package.json'), 'utf-8'),
+    ) as { version: string };
+
+    await page.goto('/');
+
+    await expect(page.getByTestId('home-release-version')).toHaveText(`v${version}`);
   });
 
   test('has no horizontal page overflow', async ({ page }) => {
