@@ -1,5 +1,27 @@
 # @sanring/cli
 
+## 0.35.2
+
+### Patch Changes
+
+- ba945ec: Block accessibility fixes found by the new block axe tests: `block/login`'s "Remember me" label is now linked to its checkbox (it had no accessible name; clicking the label toggles it); `block/table-page`'s status filter is labelled "Filter by status" and the row-actions column header has a screen-reader "Actions" label; `block/account-menu`'s avatar is decorative inside the labelled trigger, whose label now includes the badge count (e.g. "User menu (3)").
+- cb428f4: Harden the CLI against path traversal from third-party registries (`--registry <url|path>`, `github:owner/repo`). Registry validation now rejects component, block and shared names outside lowercase kebab-case (`[a-z0-9-]`), and file entries / `shared.file` that are absolute, contain `..` segments, backslashes or NUL bytes. As defense in depth, every place that reads, writes or deletes project files (`add`, `update`, `diff`, `remove`, the MCP server) and local registry reads now check that the resolved path stays inside the intended directory.
+- 96f258a: `block/dashboard-shell` is responsive: below 768px the sidebar becomes the off-canvas drawer opened from the header trigger (nav clicks close it), the content area spans the full width with tighter padding, and the header no longer overflows horizontally.
+- e481393: MCP server covers the install/maintain surface:
+
+  - New tools: `init_project` (runs `sanring init --yes`, optional theme preset), `remove_component` (`sanring remove --yes`), `update_component` (`sanring update`; customized files are skipped unless `force: true`), and read-only `get_theme_tokens` (every `--sanring-*` token with dark/light defaults plus theme presets).
+  - Tools that spawn the CLI (including `add_component`) now validate `name` against the registry and reject anything starting with `-`, so flags cannot be injected through the name.
+  - `registry/specs.json` now includes block specs (title, description, component deps, files, usage), and `get_component_spec` accepts block names (`login` or `block/login`).
+
+- 91eebcb: Narrow-screen sizing for overlays: `dialog` content now keeps a 1rem safe margin (`w-[calc(100%-2rem)] max-w-lg`), caps its height at `100dvh - 2rem` and scrolls internally; `sheet` panels scroll internally and top/bottom sheets are capped at the viewport height (left/right stay `w-3/4 sm:max-w-sm`); `toaster` stacks span the viewport minus margins below `sm`. Desktop (>= sm) sizing is unchanged.
+- 224f09d: Registry and theme housekeeping:
+
+  - `theme.css` light tokens now apply when `data-theme="light"` is on `<html>` or `<body>` (or any subtree), and follow `prefers-color-scheme: light` when no `data-theme` attribute is set; `data-theme="dark"` still forces dark. The high-contrast preset follows the same rules.
+  - Add `registry/registry.schema.json`, the JSON Schema that `registry.json`'s `$schema` points at.
+  - `color-picker` is now listed in the Patterns group; registry `homepage` points at https://ui.sanring.dev.
+
+- c6118b8: `sidebar` gets a mobile mode: below `mobileBreakpoint` (default 768px, Tailwind `md`) the sidebar renders as a modal off-canvas drawer built on `sheet` (backdrop, Escape / backdrop-click to close, focus trap + focus restore, body scroll lock). `sanringSidebarTrigger` toggles the drawer on mobile. New additive inputs `mobile: 'drawer' | 'none'` and `mobileBreakpoint` on `sanring-sidebar-provider` / `sanring-sidebar` (plus `mobileClass` and `mobileCloseAriaLabel` on `sanring-sidebar`); the sidebar context exposes `isMobile`, `openMobile` and `setOpenMobile`. Viewport detection uses `matchMedia` and is SSR-safe (server output stays the desktop layout). Desktop behavior is unchanged. `sidebar` now depends on `sheet`.
+
 ## 0.35.1
 
 ### Patch Changes
