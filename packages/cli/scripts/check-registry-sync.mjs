@@ -30,6 +30,10 @@ const REGISTRY_COMPONENTS_DIR = join(REPO_ROOT, 'registry/components');
 const REGISTRY_BLOCKS_DIR = join(REPO_ROOT, 'registry/blocks');
 const UI_COMPONENTS_DIR = join(REPO_ROOT, 'packages/ui/src/lib/components');
 const PUBLIC_API_PATH = join(REPO_ROOT, 'packages/ui/src/public-api.ts');
+const DOCS_BLOCK_PAGES_DIR = join(REPO_ROOT, 'apps/docs/src/app/pages/blocks');
+const DOCS_BLOCKS_CATALOG_PATH = join(DOCS_BLOCK_PAGES_DIR, 'blocks.catalog.ts');
+const MCP_SOURCE_PATH = join(REPO_ROOT, 'packages/cli/src/commands/mcp.ts');
+const MCP_DOCS_PAGE_PATH = join(REPO_ROOT, 'apps/docs/src/app/pages/mcp/mcp-page.component.ts');
 
 // Directories under packages/ui/src/lib/components that are shared code, not
 // a component with its own registry/docs entry.
@@ -112,14 +116,14 @@ function getDocsPageDirNames() {
     .filter((id) => existsSync(join(DOCS_PAGES_DIR, id, `${id}-page.component.ts`)));
 }
 
-// Extract `path: '<slug>'` entries scoped to the `path: 'components'` route's
+// Extract `path: '<slug>'` entries scoped to the `path: '<parent>'` route's
 // own `children: [...]` array — bracket-matched so it doesn't pick up
 // unrelated top-level routes (introduction, theming, ...).
-function getRoutedComponentIds() {
+function getRoutedChildIds(parent) {
   const source = readFileSync(DOCS_ROUTES_PATH, 'utf-8');
-  const anchor = source.indexOf(`path: 'components'`);
+  const anchor = source.indexOf(`path: '${parent}'`);
   if (anchor === -1) {
-    console.error('✖ Could not find the components route in app.routes.ts');
+    console.error(`✖ Could not find the ${parent} route in app.routes.ts`);
     process.exit(1);
   }
   const childrenStart = source.indexOf('children: [', anchor);
@@ -137,6 +141,39 @@ function getRoutedComponentIds() {
   }
   const block = source.slice(childrenStart, end === -1 ? undefined : end);
   return [...block.matchAll(/path: '([a-z0-9-]+)'/g)].map((m) => m[1]).filter((id) => id !== '');
+}
+
+// Block nav entries live in docs-navigation.ts as `path: '/blocks/<id>'`.
+function getDocsNavBlockIds() {
+  const source = readFileSync(DOCS_NAV_PATH, 'utf-8');
+  return [...source.matchAll(/path: '\/blocks\/([a-z0-9-]+)'/g)].map((m) => m[1]);
+}
+
+function getDocsBlockPageDirNames() {
+  if (!existsSync(DOCS_BLOCK_PAGES_DIR)) return [];
+  return readdirSync(DOCS_BLOCK_PAGES_DIR, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .filter((id) => existsSync(join(DOCS_BLOCK_PAGES_DIR, id, `${id}-block-page.component.ts`)));
+}
+
+function getBlockCatalogIds() {
+  if (!existsSync(DOCS_BLOCKS_CATALOG_PATH)) return [];
+  const source = readFileSync(DOCS_BLOCKS_CATALOG_PATH, 'utf-8');
+  return [...source.matchAll(/^\s*id: '([a-z0-9-]+)',$/gm)].map((m) => m[1]);
+}
+
+// Tool names registered in the ListTools handler (`name: 'snake_case',` on
+// its own line — the Server's `{ name: 'sanring', version }` doesn't match).
+function getMcpToolNames() {
+  const source = readFileSync(MCP_SOURCE_PATH, 'utf-8');
+  return [...source.matchAll(/^\s*name: '([a-z]+(?:_[a-z]+)+)',$/gm)].map((m) => m[1]);
+}
+
+function getDocumentedMcpToolNames() {
+  if (!existsSync(MCP_DOCS_PAGE_PATH)) return [];
+  const source = readFileSync(MCP_DOCS_PAGE_PATH, 'utf-8');
+  return [...source.matchAll(/name: '([a-z]+(?:_[a-z]+)+)'/g)].map((m) => m[1]);
 }
 
 // --- compare two surfaces -------------------------------------------------
@@ -176,7 +213,13 @@ const uiDirs = getUiComponentDirNames();
 const publicApiNames = getPublicApiExportedNames();
 const docsIds = getDocsComponentIds();
 const docsPageDirs = getDocsPageDirNames();
-const routedIds = getRoutedComponentIds();
+const routedIds = getRoutedChildIds('components');
+const routedBlockIds = getRoutedChildIds('blocks');
+const navBlockIds = getDocsNavBlockIds();
+const blockPageDirs = getDocsBlockPageDirNames();
+const blockCatalogIds = getBlockCatalogIds();
+const mcpToolNames = getMcpToolNames();
+const documentedMcpToolNames = getDocumentedMcpToolNames();
 const specNames = existsSync(REGISTRY_SPECS_PATH)
   ? Object.keys(JSON.parse(readFileSync(REGISTRY_SPECS_PATH, 'utf-8')))
   : [];
@@ -301,11 +344,50 @@ diffSurfaces({
 diffSurfaces({
   a: docsIds,
   aLabel: 'docs-navigation.ts',
-  b: specNames,
+  b: specNames.filter((name) => !name.startsWith('block/')), // block specs are checked in step 9
   bLabel: 'registry/specs.json',
   onlyInAFails: true,
   onlyInBFails: false,
   gapKey: 'docsVsSpecs',
+});
+
+// 9. Blocks: every registry block needs a docs route, a nav entry, a page
+//    directory, a blocks.catalog.ts entry, and a `block/<name>` spec — the
+//    same surfaces a component has, so a new block can't ship undocumented.
+const blockSurfaces = [
+  { b: routedBlockIds, bLabel: "app.routes.ts (blocks children)", gapKey: 'blocksVsRoutes' },
+  { b: navBlockIds, bLabel: "docs-navigation.ts (/blocks/<id>)", gapKey: 'blocksVsNav' },
+  { b: blockPageDirs, bLabel: 'pages/blocks/<id>/<id>-block-page.component.ts', gapKey: 'blocksVsPageFile' },
+  { b: blockCatalogIds, bLabel: 'blocks.catalog.ts', gapKey: 'blocksVsCatalog' },
+  {
+    b: specNames.filter((name) => name.startsWith('block/')).map((name) => name.slice('block/'.length)),
+    bLabel: 'registry/specs.json (block/<id>)',
+    gapKey: 'blocksVsSpecs',
+  },
+];
+for (const surface of blockSurfaces) {
+  diffSurfaces({
+    a: registryBlockNames,
+    aLabel: 'registry.json blocks[]',
+    ...surface,
+    onlyInAFails: true, // installable block with no docs surface
+    onlyInBFails: true, // docs for a block the CLI can't install
+  });
+}
+
+// 10. MCP: every tool the server registers is documented on the MCP docs
+//     page, and the page doesn't document tools that don't exist.
+if (mcpToolNames.length === 0) {
+  fail('Could not find any MCP tool names in packages/cli/src/commands/mcp.ts', [MCP_SOURCE_PATH]);
+}
+diffSurfaces({
+  a: mcpToolNames,
+  aLabel: 'mcp.ts tools',
+  b: documentedMcpToolNames,
+  bLabel: 'pages/mcp/mcp-page.component.ts',
+  onlyInAFails: true,
+  onlyInBFails: true,
+  gapKey: 'mcpToolsVsDocs',
 });
 
 const specCheck = spawnSync(process.execPath, [join(__dirname, 'generate-specs.mjs'), '--check'], {
@@ -321,5 +403,5 @@ if (specCheck.status !== 0) {
 if (hasError) process.exit(1);
 
 console.log(
-  `✔ Registry sync check passed (${docsIds.length} documented, ${registryNames.length} registered, ${uiDirs.length} implemented, ${publicApiNames.length} exported, ${routedIds.length} routed)${hasWarning ? ' — with warnings above' : ''}`,
+  `✔ Registry sync check passed (${docsIds.length} documented, ${registryNames.length} registered, ${uiDirs.length} implemented, ${publicApiNames.length} exported, ${routedIds.length} routed, ${registryBlockNames.length} blocks documented, ${mcpToolNames.length} MCP tools documented)${hasWarning ? ' — with warnings above' : ''}`,
 );
