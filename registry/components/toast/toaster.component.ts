@@ -110,12 +110,14 @@ export class ToasterComponent {
   private readonly positionClass = computed(() => POSITION_CLASSES[this.position()]);
 
   protected readonly stackWrapperClass = computed(() =>
-    cn('fixed z-50 w-full max-w-sm pointer-events-none', this.positionClass()),
+    // w-[calc(100%-2rem)]: on narrow screens the stack spans the viewport minus the
+    // 1rem position offset on each side; on >= sm max-w-sm caps it exactly as before.
+    cn('fixed z-50 w-[calc(100%-2rem)] max-w-sm pointer-events-none', this.positionClass()),
   );
 
   protected readonly listWrapperClass = computed(() =>
     cn(
-      'fixed z-50 flex w-full max-w-sm gap-2 p-4 pointer-events-none',
+      'fixed z-50 flex w-[calc(100%-2rem)] max-w-sm gap-2 p-4 pointer-events-none',
       this.isBottom() ? 'flex-col' : 'flex-col-reverse',
       this.positionClass(),
     ),
