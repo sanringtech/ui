@@ -81,6 +81,20 @@ export const routes: Routes = [
                   ),
               },
               {
+                path: 'account-menu',
+                loadComponent: () =>
+                  import('./pages/blocks/account-menu/account-menu-block-page.component').then(
+                    (m) => m.AccountMenuBlockPageComponent,
+                  ),
+              },
+              {
+                path: 'app-footer',
+                loadComponent: () =>
+                  import('./pages/blocks/app-footer/app-footer-block-page.component').then(
+                    (m) => m.AppFooterBlockPageComponent,
+                  ),
+              },
+              {
                 path: 'notification-bell',
                 loadComponent: () =>
                   import('./pages/blocks/notification-bell/notification-bell-block-page.component').then(

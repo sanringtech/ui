@@ -53,6 +53,26 @@ export const blocksTranslations = {
   'blocks.org.preview.canvasOnly': '僅畫布',
   'blocks.org.preview.canvasOnlyDescription':
     '設 `[showTree]="false"` 就只顯示圖。平移、縮放與點選卡片仍可用。',
+
+  'blocks.accountMenu.title': '帳號選單',
+  'blocks.accountMenu.body':
+    '頂欄右側的姓名、email 與頭像，點開是選單：個人設定、帳號安全、我的系統、語言、深淺色、登出。',
+  'blocks.accountMenu.scenario':
+    '放在每個透過 sanring-sso 登入的 Sanring 系統頂欄。傳入使用者與帳號中心網址；`logout`、`themeToggle`、`languageChange` 由你的 app 處理。',
+  'blocks.accountMenu.composition':
+    'avatar 顯示頭像、姓名縮寫與可選的數字（`badgeCount`）；dropdown-menu 放選單項目，搭配 lucide 圖示。',
+  'blocks.accountMenu.notes':
+    '個人設定、帳號安全、我的系統會在新分頁開啟帳號中心；在帳號中心本身請設 `accountCenterInApp`，改成同一分頁切換。沒有 `accountCenterUrl`（例如本機開發登入）時，這些項目和登出都會隱藏。`languages` 有兩個以上才會出現語言區塊。文字預設為繁體中文，其他語言可傳 `ACCOUNT_MENU_LABELS_EN` 或自己的 labels。',
+  'blocks.accountMenu.preview.lastEvent': '最後一個事件：',
+
+  'blocks.footer.title': '頁尾',
+  'blocks.footer.body': '貼在 app 最下方、置中的一行：© 年份、公司、系統名稱與 Powered by sanring-tech。',
+  'blocks.footer.scenario':
+    '放在每個 Sanring 系統 app shell 的最後一列，讓各系統頁尾長得一樣。`product` 填系統名稱。',
+  'blocks.footer.composition':
+    '不依賴其他元件：全寬、上方有分隔線的一列。版本號、連結等額外項目用 ng-content 放在文字後面。',
+  'blocks.footer.notes':
+    '年份一律是今年。`owner` 預設聖環科技、`poweredBy` 預設 sanring-tech，需要時再覆寫。',
   'blocks.bell.title': '通知鈴鐺',
   'blocks.bell.body':
     '鈴鐺＋未讀數，點開是通知清單：全部已讀、載入中／空的／錯誤三態，有新通知時跳 toast。',

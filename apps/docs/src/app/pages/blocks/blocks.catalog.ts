@@ -6,6 +6,8 @@ export type DocsBlockId =
   | 'login'
   | 'table-page'
   | 'org-chart'
+  | 'account-menu'
+  | 'app-footer'
   | 'notification-bell'
   | 'announcement-banner';
 
@@ -88,6 +90,29 @@ export const docsBlockCatalog: readonly DocsBlockDefinition[] = [
     componentDeps: ['avatar', 'badge', 'button', 'skeleton', 'tree'],
     peerDependencies: { elkjs: '^0.12.0' },
     path: '/blocks/org-chart',
+  },
+  {
+    id: 'account-menu',
+    installName: 'block/account-menu',
+    titleKey: 'blocks.accountMenu.title',
+    descriptionKey: 'blocks.accountMenu.body',
+    scenarioKey: 'blocks.accountMenu.scenario',
+    compositionKey: 'blocks.accountMenu.composition',
+    notesKey: 'blocks.accountMenu.notes',
+    componentDeps: ['dropdown-menu', 'avatar'],
+    peerDependencies: { '@lucide/angular': '^1.18.0' },
+    path: '/blocks/account-menu',
+  },
+  {
+    id: 'app-footer',
+    installName: 'block/app-footer',
+    titleKey: 'blocks.footer.title',
+    descriptionKey: 'blocks.footer.body',
+    scenarioKey: 'blocks.footer.scenario',
+    compositionKey: 'blocks.footer.composition',
+    notesKey: 'blocks.footer.notes',
+    componentDeps: [],
+    path: '/blocks/app-footer',
   },
   {
     id: 'notification-bell',

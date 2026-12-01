@@ -3,7 +3,7 @@ export const cliTranslations = {
     'A command-line tool for scaffolding Sanring UI components directly into your project — copy the source, wire up dependencies, and stay in control of the code.',
   'cli.overview.title': 'Overview',
   'cli.overview.body':
-    'The @sanring/cli package reads from the same component registry used by this documentation site, and groups its commands by what stage of your workflow they belong to: init and add install components; info, list, and search help you explore what is available; diff, migrate, update, and doctor maintain what you already have installed. build (registry publishing) and mcp (the AI agent entry point) have their own pages — see Registry and MCP in the sidebar. Run every command with npx so you always get the latest version.',
+    'The @sanring/cli package reads from the same component registry used by this documentation site, and groups its commands by what stage of your workflow they belong to: init and add install components; info, list, and search help you explore what is available; diff, migrate, update, and doctor maintain what you already have installed. build publishes your own registry and mcp is the AI agent entry point — both are summarized below, with full guides on the Registry and MCP pages in the sidebar. Run every command with npx so you always get the latest version.',
   'cli.init.title': 'init',
   'cli.init.body':
     "Run once per project. Verifies you're in an Angular project, writes a sanring.config.json with your chosen component path, generates src/sanring-theme.css (the --sanring-* design tokens every component reads — skipped by default if it already exists, to protect your customizations), and installs the base peer dependencies (clsx, tailwind-merge).",
@@ -34,6 +34,12 @@ export const cliTranslations = {
   'cli.migrate.title': 'migrate',
   'cli.migrate.body':
     'Compares each installed component\'s recorded version against the current registry\'s migration notes and prints any breaking-change steps you need to apply by hand. Omit component names to check everything installed. Pass --check to exit 1 when any migration is needed without printing the steps — useful as a CI gate before merging a registry/CLI upgrade.',
+  'cli.build.title': 'build',
+  'cli.build.body':
+    'Generates a registry.json and the matching file layout from your own component source directory, so a team can host a private registry and point add, update, and mcp at it with --registry. Each subdirectory of --source becomes one component; peer and shared dependencies are detected from imports, and an optional registry.manifest.json adds descriptions, groups, and tags. Use --dry-run to preview or --check to validate in CI without writing anything. See the Registry page for the full format.',
+  'cli.mcp.title': 'mcp',
+  'cli.mcp.body':
+    'Starts the MCP server over stdio for AI coding agents (Claude Code, Cursor, Windsurf). You normally do not run it by hand — add it to your agent\'s MCP config and the agent launches it. It reads the same registry as the CLI and exposes tools to search components, read their authoring specs and theme tokens, inspect a project, and run init, add, update, and remove. See the MCP page for every tool and the config snippet.',
   'cli.requirements.title': 'Requirements',
   'cli.requirements.body':
     'Run the CLI from the root of an Angular project. Before starting, make sure your project matches these versions and stylesheet requirements.',
