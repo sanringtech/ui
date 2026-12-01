@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Builds registry/specs.json from apps/docs component pages + English copy.
+// Builds registry/specs.json from apps/docs component pages + English copy,
+// plus one `block/<name>` spec per registry block (registry.json metadata +
+// the block's docs page and catalog copy).
 // MCP get_component_spec reads this file; do not hand-edit it.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -10,6 +12,9 @@ const REPO_ROOT = join(__dirname, '../../..');
 const DOCS_PAGES = join(REPO_ROOT, 'apps/docs/src/app/pages/components');
 const EN_LOCALES = join(REPO_ROOT, 'apps/docs/src/app/i18n/locales/en');
 const OUT_PATH = join(REPO_ROOT, 'registry/specs.json');
+const REGISTRY_PATH = join(REPO_ROOT, 'registry/registry.json');
+const DOCS_BLOCK_PAGES = join(REPO_ROOT, 'apps/docs/src/app/pages/blocks');
+const BLOCKS_CATALOG = join(DOCS_BLOCK_PAGES, 'blocks.catalog.ts');
 
 const ALIASES = {
   'alert-dialog': ['confirm', 'confirmation', 'delete', 'modal'],
@@ -195,6 +200,73 @@ function buildSpec(docsPath, translations) {
   return spec;
 }
 
+function extractAssigned(source, name) {
+  const match = new RegExp(`\\b${name}\\s*=\\s*`).exec(source);
+  if (!match) return '';
+  const i = match.index + match[0].length;
+  if (source[i] !== "'" && source[i] !== '"' && source[i] !== '`') return '';
+  return readQuoted(source, i)?.value ?? '';
+}
+
+function extractAttribute(source, name) {
+  return source.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1] ?? '';
+}
+
+// Each block's docs catalog entry: { id: 'login', ..., titleKey: '...', ... }.
+function loadBlockCatalog() {
+  const source = readFileSync(BLOCKS_CATALOG, 'utf-8');
+  const entries = {};
+  const re = /\{\s*id:\s*'([^']+)'([\s\S]*?)path:\s*'\/blocks\//g;
+  let match;
+  while ((match = re.exec(source))) {
+    const body = match[2];
+    const key = (field) => body.match(new RegExp(`\\b${field}:\\s*'([^']+)'`))?.[1];
+    entries[match[1]] = {
+      titleKey: key('titleKey'),
+      descriptionKey: key('descriptionKey'),
+      scenarioKey: key('scenarioKey'),
+      compositionKey: key('compositionKey'),
+      notesKey: key('notesKey'),
+    };
+  }
+  return entries;
+}
+
+// Blocks are keyed `block/<name>` so a block can never shadow a component
+// spec with the same bare name; get_component_spec resolves both forms.
+function buildBlockSpec(block, catalog, translations) {
+  const entry = catalog[block.name] ?? {};
+  const pagePath = join(DOCS_BLOCK_PAGES, block.name, `${block.name}-block-page.component.ts`);
+  const page = existsSync(pagePath) ? readFileSync(pagePath, 'utf-8') : '';
+  const spec = {
+    name: `block/${block.name}`,
+    kind: 'block',
+    title: translations[entry.titleKey] || titleFromId(block.name),
+    description: translations[entry.descriptionKey] || block.description || '',
+    scenario: translations[entry.scenarioKey] || '',
+    composition: translations[entry.compositionKey] || '',
+    componentDeps: block.componentDeps ?? [],
+    peerDependencies: block.peerDependencies ?? {},
+    files: block.files ?? [],
+    usageImport: extractAttribute(page, 'manualSnippet').trim(),
+    setup: extractAssigned(page, 'usageTs').trim(),
+    example: extractAssigned(page, 'usageHtml').trim(),
+    notes: splitSentences(translations[entry.notesKey] || ''),
+  };
+  for (const key of Object.keys(spec)) {
+    const value = spec[key];
+    if (key === 'componentDeps') continue; // [] is meaningful: "uses no other components"
+    if (
+      value === '' ||
+      (Array.isArray(value) && value.length === 0) ||
+      (value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0)
+    ) {
+      delete spec[key];
+    }
+  }
+  return spec;
+}
+
 function main() {
   const translations = loadTranslations();
   const specs = {};
@@ -205,6 +277,13 @@ function main() {
     if (!existsSync(docsPath)) continue;
     const spec = buildSpec(docsPath, translations);
     if (spec) specs[spec.name] = spec;
+  }
+
+  const registry = JSON.parse(readFileSync(REGISTRY_PATH, 'utf-8'));
+  const blockCatalog = loadBlockCatalog();
+  for (const block of registry.blocks ?? []) {
+    const spec = buildBlockSpec(block, blockCatalog, translations);
+    specs[spec.name] = spec;
   }
 
   const ordered = Object.fromEntries(Object.keys(specs).sort().map((name) => [name, specs[name]]));

@@ -12,7 +12,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const cliRoot = join(__dirname, '../..');
 const distIndex = join(cliRoot, 'dist/index.js');
 
-describe('mcp server e2e (stdio)', () => {
+// Each test spawns a real CLI process over stdio; under a parallel vitest run
+// that easily exceeds the 5s default, so give the suite more headroom.
+describe('mcp server e2e (stdio)', { timeout: 30_000 }, () => {
   let registryDir: string;
   let projectDir: string;
   let client: Client | undefined;
@@ -59,6 +61,23 @@ describe('mcp server e2e (stdio)', () => {
 
     expect(text).toContain('Successfully added "widget"');
     expect(existsSync(join(projectDir, 'src/app/components/ui/widget/index.ts'))).toBe(true);
+  });
+
+  it('add_component rejects flag-like names before spawning the CLI', async () => {
+    transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [distIndex, 'mcp', '--registry', registryDir],
+    });
+    client = new Client({ name: 'sanring-e2e', version: '0.0.0' }, { capabilities: {} });
+    await client.connect(transport);
+
+    const result = await client.callTool({
+      name: 'add_component',
+      arguments: { name: '--help', cwd: projectDir },
+    });
+
+    expect((result as { isError?: boolean }).isError).toBe(true);
+    expect(existsSync(join(projectDir, 'src'))).toBe(false);
   });
 
   it('returns isError when cwd has no angular.json', async () => {

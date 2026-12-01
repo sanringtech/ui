@@ -15,6 +15,7 @@ import {
   fetchFile,
   fetchRegistry,
   findRegistryItem,
+  isRegistryBlock,
   registryInstallables,
   registryItemRemotePath,
   type Registry,
@@ -25,6 +26,7 @@ import { isAngularProject, readConfig, resolveComponentBasePath, resolveRegistry
 import { fetchComponentSpecs, formatComponentSpec, rankRegistryItems } from '../component-spec.js';
 import { resolveInstallSet, collectPeerDeps } from './add.js';
 import { registryRelativePath } from './diff.js';
+import { THEME_PRESETS, type ThemePreset } from './init.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -120,23 +122,103 @@ function requireStrings<T extends string>(
   return { values: Object.fromEntries(fields.map((f) => [f, (obj[f] as string).trim()])) as Record<T, string> };
 }
 
+function toolError(text: string): McpErrorContent {
+  return { isError: true, content: [{ type: 'text' as const, text }] };
+}
+
+/**
+ * Validates a component/block name an agent wants to hand to the CLI. The
+ * name ends up in argv, so anything that looks like a flag is rejected before
+ * the registry lookup (`--force`, `-y`, …), and only names that resolve to a
+ * real registry item pass — the CLI never sees free-form agent input.
+ */
+function resolveCliTarget(
+  registry: Registry,
+  rawName: string,
+): { item: RegistryComponent; isBlock: boolean } | McpErrorContent {
+  if (rawName.startsWith('-')) {
+    return toolError(`Invalid component name "${rawName}": names cannot start with "-".`);
+  }
+  const item = findRegistryItem(registry, rawName);
+  if (!item) {
+    const available = registryInstallables(registry).map((c) => c.name).join(', ');
+    return toolError(`Component "${rawName}" not found.\n\nAvailable: ${available}`);
+  }
+  return { item, isBlock: isRegistryBlock(registry, item) };
+}
+
+function validateProjectCwd(cwd: string): McpErrorContent | null {
+  if (!isAbsolute(cwd)) return toolError(`"cwd" must be an absolute path, got "${cwd}".`);
+  if (!existsSync(join(cwd, 'angular.json'))) {
+    return toolError(`"${cwd}" does not appear to be an Angular project root (angular.json not found).`);
+  }
+  return null;
+}
+
+export interface ThemeToken {
+  name: string;
+  dark: string;
+  light?: string;
+}
+
+function cssDeclarations(body: string): Map<string, string> {
+  const tokens = new Map<string, string>();
+  for (const match of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+    tokens.set(match[1], match[2].replace(/\s+/g, ' ').trim());
+  }
+  return tokens;
+}
+
+/**
+ * Reads the design tokens out of registry/shared/theme.css: the top-level
+ * `:root` block is the dark default, `[data-theme='light']` the light
+ * overrides. Tokens the light block doesn't redeclare have no `light` value
+ * (they're mode-independent, e.g. radii and fonts).
+ */
+export function parseThemeTokens(css: string): ThemeToken[] {
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const dark = cssDeclarations(/(?:^|\})\s*:root\s*\{([^}]*)\}/.exec(stripped)?.[1] ?? '');
+  const light = cssDeclarations(/\[data-theme=['"]?light['"]?\]\s*\{([^}]*)\}/.exec(stripped)?.[1] ?? '');
+  const tokens: ThemeToken[] = [...dark].map(([name, value]) =>
+    light.has(name) ? { name, dark: value, light: light.get(name) } : { name, dark: value },
+  );
+  for (const [name, value] of light) {
+    if (!dark.has(name)) tokens.push({ name, dark: '', light: value });
+  }
+  return tokens;
+}
+
+export type CliToolCommand = 'add' | 'init' | 'remove' | 'update';
+
+export interface CliToolInput {
+  command: CliToolCommand;
+  /** argv after the command name; the server appends --registry itself. */
+  args: string[];
+  cwd: string;
+}
+
 export interface AddComponentToolInput {
   name: string;
   cwd: string;
 }
 
-export interface AddComponentToolResult {
+export interface CliToolResult {
   ok: boolean;
   output: string;
   exitCode?: number | null;
   errorMessage?: string;
 }
 
+export type AddComponentToolResult = CliToolResult;
+
 export interface CreateMcpServerOptions {
   registryUrl?: string;
+  /** Test seam for add_component; takes precedence over runCli for `add`. */
   addComponent?: (
     input: AddComponentToolInput,
   ) => AddComponentToolResult | Promise<AddComponentToolResult>;
+  /** Test seam for every tool that spawns the CLI (add/init/remove/update). */
+  runCli?: (input: CliToolInput) => CliToolResult | Promise<CliToolResult>;
 }
 
 export function createMcpServer(options: CreateMcpServerOptions = {}): Server {
@@ -145,14 +227,16 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): Server {
   // against here — this is purely the flagOverride case of resolveRegistrySource.
   const registryUrl = resolveRegistrySource(undefined, null, options.registryUrl);
 
-  const addComponent = options.addComponent ?? (({ name: componentName, cwd }: AddComponentToolInput): Promise<AddComponentToolResult> => {
+  const runCli = options.runCli ?? (({ command, args, cwd }: CliToolInput): Promise<CliToolResult> => {
     return new Promise((resolve) => {
       const cliBin = join(__dirname, '../index.js');
-      const cliArgs = [cliBin, 'add', componentName, '--yes'];
+      const cliArgs = [cliBin, command, ...args];
       if (registryUrl) cliArgs.push('--registry', registryUrl);
 
       const chunks: string[] = [];
-      const child = spawn(process.execPath, cliArgs, { cwd, timeout: 60_000 });
+      // stdin is a pipe (not a TTY), so any confirmPrompt the CLI reaches
+      // without --yes resolves to "no" instead of blocking.
+      const child = spawn(process.execPath, cliArgs, { cwd, timeout: 120_000 });
 
       child.stdout.on('data', (d: Buffer) => chunks.push(d.toString()));
       child.stderr.on('data', (d: Buffer) => chunks.push(d.toString()));
@@ -165,8 +249,19 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): Server {
         const output = chunks.join('').trim();
         resolve(code !== 0 ? { ok: false, output, exitCode: code } : { ok: true, output });
       });
+      child.stdin.end();
     });
   });
+  const addComponent = options.addComponent ?? (({ name: target, cwd }: AddComponentToolInput) =>
+    runCli({ command: 'add', args: [target, '--yes'], cwd }));
+
+  const formatCliResult = (label: string, result: CliToolResult, success: string) => {
+    if (result.errorMessage) return toolError(`Failed to run ${label}: ${result.errorMessage}`);
+    if (!result.ok) {
+      return toolError(`${label} failed (exit ${result.exitCode ?? 'unknown'}):\n\n${result.output}`);
+    }
+    return { content: [{ type: 'text' as const, text: `${success}\n\n${result.output}`.trim() }] };
+  };
 
   let cachedRegistry: Registry | null = null;
   let cachedSpecs: Awaited<ReturnType<typeof fetchComponentSpecs>> | null = null;
@@ -262,13 +357,13 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): Server {
       {
         name: 'get_component_spec',
         description:
-          'Authoring contract for a Sanring UI component: real selectors, anatomy, API, accessibility, keyboard, and a canonical example. Call this before writing Angular templates. Do not invent APIs.',
+          'Authoring contract for a Sanring UI component or block: real selectors, anatomy, API, accessibility, keyboard, and a canonical example (blocks: composition, files, setup code, and usage). Call this before writing Angular templates. Do not invent APIs.',
         inputSchema: {
           type: 'object' as const,
           properties: {
             name: {
               type: 'string',
-              description: "Component name (e.g. 'dialog', 'alert-dialog', 'select')",
+              description: "Component or block name (e.g. 'dialog', 'select', 'login', 'block/login')",
             },
           },
           required: ['name'],
@@ -310,6 +405,68 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): Server {
           },
           required: ['name', 'cwd'],
         },
+      },
+      {
+        name: 'init_project',
+        description:
+          'Initialize Sanring UI in an Angular project (runs `sanring init --yes`): writes sanring.config.json and src/sanring-theme.css, adds the theme @import to the global stylesheet, and installs base dependencies (clsx, tailwind-merge). An existing theme file is kept, not overwritten. Run this once before add_component.',
+        inputSchema: {
+          type: 'object' as const,
+          properties: {
+            cwd: {
+              type: 'string',
+              description: 'Absolute path to the Angular project root (the directory containing angular.json)',
+            },
+            theme: {
+              type: 'string',
+              enum: [...THEME_PRESETS],
+              description: `Optional theme preset (${THEME_PRESETS.join(', ')}). Defaults to "default". Call get_theme_tokens to inspect presets.`,
+            },
+          },
+          required: ['cwd'],
+        },
+      },
+      {
+        name: 'remove_component',
+        description:
+          'Remove an installed Sanring UI component or block from an Angular project (runs `sanring remove <name> --yes`). Refuses when another installed component still depends on it; shared utilities and files you customized are preserved.',
+        inputSchema: {
+          type: 'object' as const,
+          properties: {
+            name: { type: 'string', description: 'Installed component or block name (e.g. "button", "block/login")' },
+            cwd: {
+              type: 'string',
+              description: 'Absolute path to the Angular project root (the directory containing angular.json)',
+            },
+          },
+          required: ['name', 'cwd'],
+        },
+      },
+      {
+        name: 'update_component',
+        description:
+          'Pull registry changes into an installed component (runs `sanring update <name>`). Files untouched since install and files newly added to the registry are applied; files you customized locally are skipped and listed, never overwritten — unless "force" is true, which applies every change (`--yes`). Call diff_component first to see what differs.',
+        inputSchema: {
+          type: 'object' as const,
+          properties: {
+            name: { type: 'string', description: 'Installed component or block name' },
+            cwd: {
+              type: 'string',
+              description: 'Absolute path to the Angular project root (the directory containing angular.json)',
+            },
+            force: {
+              type: 'boolean',
+              description: 'Overwrite locally customized files with the registry version. Defaults to false.',
+            },
+          },
+          required: ['name', 'cwd'],
+        },
+      },
+      {
+        name: 'get_theme_tokens',
+        description:
+          'Read-only list of Sanring design tokens (CSS custom properties) from the registry theme.css with their default dark and light values, plus the theme presets accepted by init_project and the tokens each preset overrides.',
+        inputSchema: { type: 'object' as const, properties: {} },
       },
     ],
   }));
@@ -496,7 +653,12 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): Server {
           };
         }
 
-        const spec = (await getSpecs())[component.name];
+        // Block specs are keyed `block/<name>` so they never shadow a
+        // component; both `login` and `block/login` resolve here.
+        const specs = await getSpecs();
+        const spec = isRegistryBlock(registry, component)
+          ? (specs[`block/${component.name}`] ?? specs[component.name])
+          : specs[component.name];
         if (!spec) {
           return {
             isError: true,
@@ -616,31 +778,16 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): Server {
         if ('isError' in validated) return validated;
         const { name: componentName, cwd } = validated.values;
 
-        if (!isAbsolute(cwd)) {
-          return {
-            isError: true,
-            content: [
-              {
-                type: 'text' as const,
-                text: `"cwd" must be an absolute path, got "${cwd}".`,
-              },
-            ],
-          };
-        }
+        const cwdError = validateProjectCwd(cwd);
+        if (cwdError) return cwdError;
 
-        if (!existsSync(join(cwd, 'angular.json'))) {
-          return {
-            isError: true,
-            content: [
-              {
-                type: 'text' as const,
-                text: `"${cwd}" does not appear to be an Angular project root (angular.json not found).`,
-              },
-            ],
-          };
-        }
+        const target = resolveCliTarget(await getRegistry(), componentName);
+        if ('isError' in target) return target;
 
-        const result = await addComponent({ name: componentName, cwd });
+        const result = await addComponent({
+          name: target.isBlock ? `block/${target.item.name}` : target.item.name,
+          cwd,
+        });
 
         if (result.errorMessage) {
           return {
@@ -678,11 +825,103 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): Server {
         };
       }
 
+      case 'init_project': {
+        const validated = requireStrings(args, ['cwd']);
+        if ('isError' in validated) return validated;
+        const { cwd } = validated.values;
+        const cwdError = validateProjectCwd(cwd);
+        if (cwdError) return cwdError;
+
+        const rawTheme = (args as Record<string, unknown> | undefined)?.['theme'];
+        let theme: ThemePreset = 'default';
+        if (rawTheme !== undefined) {
+          if (typeof rawTheme !== 'string' || !THEME_PRESETS.includes(rawTheme as ThemePreset)) {
+            return toolError(`Invalid "theme": expected one of ${THEME_PRESETS.join(', ')}.`);
+          }
+          theme = rawTheme as ThemePreset;
+        }
+
+        const result = await runCli({ command: 'init', args: ['--yes', '--theme', theme], cwd });
+        return formatCliResult('sanring init', result, `Initialized Sanring UI (theme: ${theme}).`);
+      }
+
+      case 'remove_component': {
+        const validated = requireStrings(args, ['name', 'cwd']);
+        if ('isError' in validated) return validated;
+        const { name: componentName, cwd } = validated.values;
+        const cwdError = validateProjectCwd(cwd);
+        if (cwdError) return cwdError;
+        const target = resolveCliTarget(await getRegistry(), componentName);
+        if ('isError' in target) return target;
+
+        const result = await runCli({ command: 'remove', args: [target.item.name, '--yes'], cwd });
+        return formatCliResult(
+          `sanring remove "${target.item.name}"`,
+          result,
+          `Removed "${target.item.name}".`,
+        );
+      }
+
+      case 'update_component': {
+        const validated = requireStrings(args, ['name', 'cwd']);
+        if ('isError' in validated) return validated;
+        const { name: componentName, cwd } = validated.values;
+        const cwdError = validateProjectCwd(cwd);
+        if (cwdError) return cwdError;
+
+        const rawForce = (args as Record<string, unknown> | undefined)?.['force'];
+        if (rawForce !== undefined && typeof rawForce !== 'boolean') {
+          return toolError('Invalid "force": expected a boolean.');
+        }
+        // Only an explicit boolean true overwrites customized files.
+        const force = rawForce === true;
+
+        const target = resolveCliTarget(await getRegistry(), componentName);
+        if ('isError' in target) return target;
+
+        const cliArgs = [target.item.name];
+        if (force) cliArgs.push('--yes');
+        const result = await runCli({ command: 'update', args: cliArgs, cwd });
+        return formatCliResult(
+          `sanring update "${target.item.name}"`,
+          result,
+          force
+            ? `Updated "${target.item.name}" (force: locally customized files were overwritten).`
+            : `Updated "${target.item.name}". Locally customized files were skipped, not overwritten; pass force: true to overwrite them.`,
+        );
+      }
+
+      case 'get_theme_tokens': {
+        const tokens = parseThemeTokens(await fetchFile('shared/theme.css', registryUrl));
+        const lines: string[] = [
+          `Sanring design tokens (${tokens.length}) — dark is the :root default; light applies under [data-theme='light'].`,
+          '',
+        ];
+        for (const token of tokens) {
+          const light = token.light !== undefined ? `  | light: ${token.light}` : '';
+          lines.push(`  ${token.name}: ${token.dark || '(unset)'}${light}`);
+        }
+        lines.push('', `Presets (init_project "theme"): ${THEME_PRESETS.join(', ')}`);
+        for (const preset of THEME_PRESETS) {
+          if (preset === 'default') {
+            lines.push('  default: the values above');
+            continue;
+          }
+          try {
+            const overrides = parseThemeTokens(
+              await fetchFile(`shared/theme-presets/${preset}.css`, registryUrl),
+            );
+            lines.push(`  ${preset}: overrides ${overrides.map((token) => token.name).join(', ') || 'nothing'}`);
+          } catch {
+            lines.push(`  ${preset}: (preset file unavailable in this registry)`);
+          }
+        }
+        lines.push('', 'Customize tokens in src/sanring-theme.css after init; never hard-code colors in components.');
+        return { content: [{ type: 'text' as const, text: lines.join('\n') }] };
+      }
+
       default:
-        return {
-          isError: true,
-          content: [{ type: 'text' as const, text: `Unknown tool: ${name}` }],
-        };
+        return toolError(`Unknown tool: ${name}`);
     }
   });
 

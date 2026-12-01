@@ -172,11 +172,14 @@ export function registryInstallables(registry: Registry): RegistryComponent[] {
 }
 
 export function findRegistryItem(registry: Registry, rawName: string): RegistryComponent | undefined {
-  const { name } = parseBlockRef(rawName);
-  return (
-    registry.components.find((item) => item.name === name) ??
-    registry.blocks?.find((item) => item.name === name)
-  );
+  const { name, preferBlock } = parseBlockRef(rawName);
+  const block = registry.blocks?.find((item) => item.name === name);
+  if (preferBlock) return block;
+  return registry.components.find((item) => item.name === name) ?? block;
+}
+
+export function isRegistryBlock(registry: Registry, item: RegistryComponent): boolean {
+  return registry.blocks?.includes(item) ?? false;
 }
 
 export function registryItemRemotePath(file: string, name: string, index: RegistryIndex): string {
