@@ -375,6 +375,217 @@
       "No value or event state."
     ]
   },
+  "block/account-menu": {
+    "name": "block/account-menu",
+    "kind": "block",
+    "title": "Account menu",
+    "description": "Name, email, and avatar at the right of the top bar, with a menu for personal settings, account security, my systems, language, theme, and sign out.",
+    "scenario": "Use this in the top bar of any Sanring system that signs in through sanring-sso. Pass the user and the account-center URL; your app handles `logout`, `themeToggle`, and `languageChange`.",
+    "composition": "avatar shows the photo, initials, and an optional count (`badgeCount`); dropdown-menu holds the items, with lucide icons.",
+    "componentDeps": [
+      "dropdown-menu",
+      "avatar"
+    ],
+    "peerDependencies": {
+      "@lucide/angular": "^1.18.0"
+    },
+    "files": [
+      "account-menu/account-menu.component.ts",
+      "account-menu/index.ts"
+    ],
+    "usageImport": "import { AccountMenuComponent } from './components/ui/account-menu';",
+    "setup": "import { Component, signal } from '@angular/core';\nimport {\n  ACCOUNT_MENU_LABELS_EN,\n  AccountMenuComponent,\n  type AccountMenuLanguage,\n  type AccountMenuUser,\n} from './components/ui/account-menu';\n\n@Component({\n  imports: [AccountMenuComponent],\n  templateUrl: './app-header.html',\n})\nexport class AppHeader {\n  // From your auth session (sanring-sso userinfo).\n  readonly user = signal<AccountMenuUser | null>(null);\n  // SSO account center; null (e.g. local dev login) hides the account items and sign out.\n  readonly accountCenterUrl = 'https://auth.sanring.com/';\n  readonly languages: AccountMenuLanguage[] = [\n    { code: 'zh-Hant', label: '繁體中文' },\n    { code: 'en', label: 'English' },\n  ];\n  readonly language = signal('zh-Hant');\n  readonly dark = signal(false);\n  readonly labels = ACCOUNT_MENU_LABELS_EN; // defaults to Traditional Chinese\n\n  toggleTheme() {\n    this.dark.update((dark) => !dark);\n  }\n\n  setLanguage(code: string) {\n    this.language.set(code);\n  }\n\n  signOut() {\n    // clear your session, then redirect to the SSO end-session endpoint\n  }\n}",
+    "example": "<sanring-account-menu\n  [user]=\"user()\"\n  [accountCenterUrl]=\"accountCenterUrl\"\n  [languages]=\"languages\"\n  [activeLanguage]=\"language()\"\n  [isDark]=\"dark()\"\n  [labels]=\"labels\"\n  (themeToggle)=\"toggleTheme()\"\n  (languageChange)=\"setLanguage($event)\"\n  (logout)=\"signOut()\"\n/>",
+    "notes": [
+      "Personal settings, account security, and my systems open the account center in a new tab; set `accountCenterInApp` inside the account center itself to stay in the same tab.",
+      "Without `accountCenterUrl` (e.",
+      "g.",
+      "local dev login) those items and sign out are hidden.",
+      "The language section only shows with two or more `languages`.",
+      "Labels default to Traditional Chinese; pass `ACCOUNT_MENU_LABELS_EN` or your own."
+    ]
+  },
+  "block/announcement-banner": {
+    "name": "block/announcement-banner",
+    "kind": "block",
+    "title": "Announcement",
+    "description": "Small cards floating in a corner for family-wide announcements such as scheduled maintenance, with an optional link and a close button.",
+    "scenario": "Use this for active sanring-notify banners (`GET /api/v1/banners/active`). The cards are `position: fixed`, so they never push or reflow your layout; place the component once in your app shell.",
+    "composition": "No other components: a fixed stack of cards with lucide icons. Pick the corner with `position` (default bottom-left, away from toasts).",
+    "componentDeps": [],
+    "peerDependencies": {
+      "@lucide/angular": "^1.18.0"
+    },
+    "files": [
+      "announcement-banner/announcement-banner.component.ts",
+      "announcement-banner/index.ts"
+    ],
+    "usageImport": "import { AnnouncementBannerComponent } from './components/ui/announcement-banner';",
+    "setup": "import { Component, inject, signal } from '@angular/core';\nimport { Router } from '@angular/router';\nimport {\n  AnnouncementBannerComponent,\n  type AnnouncementBannerItem,\n  type AnnouncementBannerLinkClick,\n} from './components/ui/announcement-banner';\n\n@Component({\n  imports: [AnnouncementBannerComponent],\n  templateUrl: './app-shell.html',\n})\nexport class AppShell {\n  private readonly router = inject(Router);\n  // From your backend (proxying sanring-notify GET /api/v1/banners/active),\n  // with text already picked for the current language.\n  readonly banners = signal<AnnouncementBannerItem[]>([]);\n\n  hide(id: string) {\n    // e.g. remember in sessionStorage and filter it out\n  }\n\n  onLink({ item, event }: AnnouncementBannerLinkClick) {\n    const url = new URL(item.link!, location.href);\n    if (url.origin !== location.origin) return; // other sites: normal link\n    event.preventDefault();\n    this.router.navigateByUrl(url.pathname + url.search + url.hash);\n  }\n}",
+    "example": "<!-- anywhere in the shell: the cards are fixed and never change your layout -->\n<sanring-announcement-banner\n  [items]=\"banners()\"\n  (dismissed)=\"hide($event)\"\n  (linkClicked)=\"onLink($event)\"\n/>",
+    "notes": [
+      "For a link inside your own app, handle `linkClicked`, call `event.",
+      "preventDefault()` and navigate with the router to avoid a full page reload.",
+      "Opening in a new tab still works."
+    ]
+  },
+  "block/app-footer": {
+    "name": "block/app-footer",
+    "kind": "block",
+    "title": "App footer",
+    "description": "One centered line across the bottom of the app: © year, owner, product, and Powered by sanring-tech.",
+    "scenario": "Use this as the last row of the app shell in every Sanring system so the footer reads the same everywhere. Set `product` to the system name.",
+    "composition": "No other components: a full-width row with a top border. Extra items such as a version or links go after the text through ng-content.",
+    "componentDeps": [],
+    "files": [
+      "app-footer/app-footer.component.ts",
+      "app-footer/index.ts"
+    ],
+    "usageImport": "import { AppFooterComponent } from './components/ui/app-footer';",
+    "setup": "import { Component } from '@angular/core';\nimport { RouterOutlet } from '@angular/router';\nimport { AppFooterComponent } from './components/ui/app-footer';\n\n@Component({\n  imports: [AppFooterComponent, RouterOutlet],\n  templateUrl: './app-shell.html',\n})\nexport class AppShell {\n  readonly version = '1.4.0';\n}",
+    "example": "<div class=\"flex min-h-dvh flex-col\">\n  <main class=\"flex-1\">\n    <router-outlet />\n  </main>\n\n  <!-- © {current year} 聖環科技 · 進銷存 · Powered by sanring-tech -->\n  <sanring-app-footer product=\"進銷存\">\n    <!-- optional extras after the text -->\n    <span class=\"font-mono text-xs\">v{{ version }}</span>\n  </sanring-app-footer>\n</div>",
+    "notes": [
+      "The year is always the current year.",
+      "`owner` defaults to 聖環科技 and `poweredBy` to sanring-tech; override them only when needed."
+    ]
+  },
+  "block/dashboard-shell": {
+    "name": "block/dashboard-shell",
+    "kind": "block",
+    "title": "Dashboard shell",
+    "description": "Persistent app chrome: sidebar, breadcrumbs, and a user menu. Project your page into ng-content.",
+    "scenario": "Use this when you need a standard authenticated app frame — left nav, top breadcrumb trail, and account menu — and want the page body to stay in your router outlet. Below 768px the sidebar turns into an off-canvas drawer opened from the header trigger, and the content area spans the full width.",
+    "composition": "Assembles sidebar for navigation, breadcrumb for location, avatar plus dropdown-menu for the user menu, and badge for optional nav counts.",
+    "componentDeps": [
+      "sidebar",
+      "dropdown-menu",
+      "avatar",
+      "breadcrumb",
+      "badge"
+    ],
+    "files": [
+      "dashboard-shell/dashboard-shell.component.ts",
+      "dashboard-shell/index.ts"
+    ],
+    "usageImport": "import { DashboardShellComponent } from './components/ui/dashboard-shell';",
+    "setup": "import { Component } from '@angular/core';\nimport { DashboardShellComponent } from './components/ui/dashboard-shell';\n\n@Component({\n  imports: [DashboardShellComponent],\n  templateUrl: './app.html',\n})\nexport class App {}",
+    "example": "<sanring-dashboard-shell>\n  <router-outlet />\n</sanring-dashboard-shell>"
+  },
+  "block/login": {
+    "name": "block/login",
+    "kind": "block",
+    "title": "Login",
+    "description": "A sign-in card with email, password, remember-me, and an error alert.",
+    "scenario": "Use this for a standalone sign-in screen before the app shell. Wire `(submitted)` to your auth API and pass `error` when credentials fail.",
+    "composition": "Built as a card form: field + input + label for controls, checkbox for remember-me, alert for failures, link and divider for secondary actions, button to submit.",
+    "componentDeps": [
+      "card",
+      "field",
+      "input",
+      "label",
+      "button",
+      "checkbox",
+      "link",
+      "divider",
+      "alert"
+    ],
+    "files": [
+      "login/login.component.ts",
+      "login/index.ts"
+    ],
+    "usageImport": "import { LoginComponent } from './components/ui/login';",
+    "setup": "import { Component, signal } from '@angular/core';\nimport { LoginComponent } from './components/ui/login';\n\n@Component({\n  imports: [LoginComponent],\n  templateUrl: './login.page.html',\n})\nexport class LoginPage {\n  readonly error = signal<string | null>(null);\n\n  onSubmitted(payload: { email: string; password: string; rememberMe: boolean }) {\n    // call your auth API, then:\n    // this.error.set('Invalid email or password');\n  }\n}",
+    "example": "<sanring-login\n  [error]=\"error()\"\n  (submitted)=\"onSubmitted($event)\"\n/>"
+  },
+  "block/notification-bell": {
+    "name": "block/notification-bell",
+    "kind": "block",
+    "title": "Notification bell",
+    "description": "A bell with an unread count and a panel of notifications, with mark all as read, loading / empty / error states, and a toast when new ones arrive.",
+    "scenario": "Use this in the app header of any Sanring system that uses sanring-notify. Your backend fetches the notifications; the block only draws them.",
+    "composition": "popover holds the panel, spinner covers loading, and toast pops \"You have N new notification(s)\" when `unreadCount` goes up between polls.",
+    "componentDeps": [
+      "popover",
+      "spinner",
+      "toast"
+    ],
+    "peerDependencies": {
+      "@lucide/angular": "^1.18.0"
+    },
+    "files": [
+      "notification-bell/notification-bell.component.ts",
+      "notification-bell/index.ts"
+    ],
+    "usageImport": "import { NotificationBellComponent } from './components/ui/notification-bell';",
+    "setup": "import { Component, inject, signal } from '@angular/core';\nimport { Router } from '@angular/router';\nimport {\n  NotificationBellComponent,\n  type NotificationBellItem,\n  type NotificationBellState,\n} from './components/ui/notification-bell';\n\n@Component({\n  imports: [NotificationBellComponent],\n  templateUrl: './app-header.html',\n})\nexport class AppHeader {\n  private readonly router = inject(Router);\n  readonly items = signal<NotificationBellItem[]>([]);\n  readonly unread = signal<number | null>(null); // null until the first poll returns\n  readonly state = signal<NotificationBellState>('loading');\n\n  // Poll your own backend (which proxies sanring-notify) every 60 s:\n  // this.unread.set((await api.unreadCount()).count);\n\n  onOpen(open: boolean) {\n    // fetch the list only while the panel is open, then this.state.set('ready')\n  }\n\n  onSelected(item: NotificationBellItem) {\n    // mark as read on your backend, then go to the notification's link\n  }\n}",
+    "example": "<sanring-notification-bell\n  [items]=\"items()\"\n  [unreadCount]=\"unread()\"\n  [state]=\"state()\"\n  (openChange)=\"onOpen($event)\"\n  (itemSelected)=\"onSelected($event)\"\n  (markAllRead)=\"markAllRead()\"\n  (retry)=\"onOpen(true)\"\n/>\n\n<!-- once in the app, for the new-notification toast (with ToastService in providers) -->\n<sanring-toaster />",
+    "notes": [
+      "Pass `null` as `unreadCount` until the first poll returns (not `0`), or the first count shows a toast.",
+      "The toast needs `ToastService` in your providers and a `<sanring-toaster>` on the page; without them the bell simply does not toast.",
+      "Turn it off with `[toastOnNew]=\"false\"`."
+    ]
+  },
+  "block/org-chart": {
+    "name": "block/org-chart",
+    "kind": "block",
+    "title": "Org chart",
+    "description": "A classic org chart with dual managers, dotted-line reporting, pan/zoom, and a directory tree for keyboard access.",
+    "scenario": "Use this when you need a 2D reporting graph — not an ARIA tree alone. Pass people and solid/dotted links; selection stays in sync between the canvas and the directory.",
+    "composition": "Cards use avatar and badge; toolbar buttons and skeleton cover chrome and loading. tree provides keyboard navigation beside the canvas. Layout runs in a Web Worker via the elkjs peer.",
+    "componentDeps": [
+      "avatar",
+      "badge",
+      "button",
+      "skeleton",
+      "tree"
+    ],
+    "peerDependencies": {
+      "elkjs": "^0.12.0"
+    },
+    "files": [
+      "org-chart/org-chart.component.ts",
+      "org-chart/layout.ts",
+      "org-chart/org-chart.worker.ts",
+      "org-chart/index.ts"
+    ],
+    "usageImport": "import { OrgChartComponent } from './components/ui/org-chart';",
+    "setup": "import { Component, signal } from '@angular/core';\nimport {\n  OrgChartComponent,\n  type OrgLink,\n  type OrgPerson,\n} from './components/ui/org-chart';\n\n@Component({\n  imports: [OrgChartComponent],\n  templateUrl: './org.page.html',\n})\nexport class OrgPage {\n  readonly selected = signal<string | null>(null);\n\n  readonly people: OrgPerson[] = [\n    { id: 'ada', name: 'Ada Lin', title: 'CEO' },\n    { id: 'ben', name: 'Ben Ho', title: 'CTO', department: 'Eng' },\n    { id: 'mia', name: 'Mia Hsu', title: 'Solutions Eng', department: 'Eng' },\n  ];\n\n  readonly links: OrgLink[] = [\n    { source: 'ada', target: 'ben' },\n    { source: 'ben', target: 'mia' },\n    { source: 'ada', target: 'mia', kind: 'dotted' },\n  ];\n}",
+    "example": "<sanring-org-chart\n  class=\"h-[520px]\"\n  [people]=\"people\"\n  [links]=\"links\"\n  [(selected)]=\"selected\"\n/>",
+    "notes": [
+      "elkjs is EPL-2.",
+      "0 (~336 KB transfer for the worker chunk).",
+      "Add `allowedCommonJsDependencies: [\"elkjs\"]` to your Angular build options if the CLI warns about CommonJS."
+    ]
+  },
+  "block/table-page": {
+    "name": "block/table-page",
+    "kind": "block",
+    "title": "Table page",
+    "description": "A data table with search, status filter, row selection, a create sheet, loading skeletons, and toast.",
+    "scenario": "Use this as a starting CRUD list page: filterable rows, bulk-friendly selection, a sheet to create records, and toast feedback after mutations.",
+    "composition": "Combines table and pagination for the grid, input/select/field for filters, checkbox for row selection, dropdown-menu for row actions, sheet for create/edit, skeleton while loading, badge for status, toast for feedback, and button for primary actions.",
+    "componentDeps": [
+      "table",
+      "pagination",
+      "input",
+      "select",
+      "dropdown-menu",
+      "checkbox",
+      "badge",
+      "sheet",
+      "skeleton",
+      "toast",
+      "field",
+      "button"
+    ],
+    "files": [
+      "table-page/table-page.component.ts",
+      "table-page/index.ts"
+    ],
+    "usageImport": "import { TablePageComponent } from './components/ui/table-page';",
+    "setup": "import { Component } from '@angular/core';\nimport { TablePageComponent } from './components/ui/table-page';\n\n@Component({\n  imports: [TablePageComponent],\n  templateUrl: './invoices.page.html',\n})\nexport class InvoicesPage {}",
+    "example": "<sanring-table-page />"
+  },
   "breadcrumb": {
     "name": "breadcrumb",
     "title": "Breadcrumb",
@@ -3559,6 +3770,30 @@
         "description": "Defines the closed behavior: none stays open, offcanvas collapses to zero width, and icon keeps a compact rail."
       },
       {
+        "property": "mobile",
+        "type": "'drawer' | 'none'",
+        "defaultValue": "'drawer'",
+        "description": "Behavior below mobileBreakpoint. 'drawer' renders the sidebar as a modal off-canvas drawer (backdrop, Escape to close, focus trap, scroll lock) opened by sanringSidebarTrigger; 'none' keeps the inline layout. collapsible none sidebars always stay inline. Set on sanring-sidebar-provider when one is present."
+      },
+      {
+        "property": "mobileBreakpoint",
+        "type": "number",
+        "defaultValue": "768",
+        "description": "Viewport width in px below which mobile mode applies. Defaults to the Tailwind md breakpoint (768). SSR always renders the desktop layout."
+      },
+      {
+        "property": "mobileClass",
+        "type": "string",
+        "defaultValue": "undefined",
+        "description": "Extra classes merged into the mobile drawer panel (sanring-sidebar only). Override the drawer width with the --sanring-sidebar-mobile-width CSS variable (default 18rem)."
+      },
+      {
+        "property": "mobileCloseAriaLabel",
+        "type": "string",
+        "defaultValue": "'Close sidebar'",
+        "description": "Accessible label of the close button inside the mobile drawer (sanring-sidebar only)."
+      },
+      {
         "property": "class",
         "type": "string",
         "defaultValue": "''",
@@ -3608,12 +3843,13 @@
     "accessibility": [
       "Sidebar renders a named complementary landmark by default.",
       "Menu button and action directives preserve native button/link behavior and give non-native hosts button role, focus, and keyboard activation.",
-      "Use Sheet when the sidebar must appear as a modal mobile overlay."
+      "Below the mobile breakpoint the sidebar becomes a modal drawer (role=\"dialog\", aria-modal) that traps focus, closes on Escape or backdrop click, and returns focus to the trigger; the trigger then exposes aria-haspopup=\"dialog\" and aria-expanded for the drawer."
     ],
     "stateModel": [
       "open describes whether the sidebar is expanded.",
       "collapsible controls what closed means: 'offcanvas' removes the layout width, while 'icon' keeps an icon rail.",
-      "For external header buttons, control [(open)] directly; sanringSidebarTrigger is intended for descendants of sanring-sidebar."
+      "For external header buttons, control [(open)] directly; sanringSidebarTrigger is intended for descendants of sanring-sidebar.",
+      "On mobile (isMobile() is true) the drawer has its own openMobile state: toggle() and sanringSidebarTrigger open/close the drawer without changing open, and isOpen() reports true so the drawer renders the expanded layout."
     ]
   },
   "skeleton": {

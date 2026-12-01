@@ -8,9 +8,11 @@
  * 想換品牌色：改下面的 --sanring-primary-* 色階，或直接覆寫語意層的
  * --sanring-background/--sanring-foreground 等變數即可，不用改元件原始碼。
  *
- * 深/淺色模式：預設（:root，沒有 data-theme 屬性）是深色；在 <html> 或
- * <body> 上加 data-theme="light" 屬性即可切換淺色，例如：
+ * 深/淺色模式：預設（:root）是深色；在 <html> 或 <body>（或任何子樹的容器）
+ * 上加 data-theme="light" 屬性即可切換淺色，例如：
  *   document.documentElement.dataset['theme'] = 'light';
+ * 完全沒有設定 data-theme 屬性時，會跟隨系統的 prefers-color-scheme；
+ * 想強制深色就設 data-theme="dark"（<html> 或 <body> 皆可）。
  */
 
 :root {
@@ -136,7 +138,8 @@
   --sanring-badge-default: var(--sanring-muted);
 }
 
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-theme='light'] {
   --sanring-background: #f6f8f8;
   --sanring-foreground: var(--sanring-neutral-90);
   --sanring-muted: var(--sanring-neutral-70);
@@ -150,4 +153,33 @@
   --sanring-active: #d8eef1;
 
   --sanring-progress-shimmer: rgba(255, 255, 255, 0.45);
+
+  /* 這幾個在 :root 是用 var() 參照語意層；data-theme 放在 <body> 或子樹時要重新
+     宣告，才會拿淺色值重新計算（custom property 的 var() 在宣告的元素上解析） */
+  --sanring-progress-track: var(--sanring-surface-strong);
+  --sanring-progress-bar: var(--sanring-control);
+  --sanring-badge-default: var(--sanring-muted);
+}
+
+/* 沒有設定 data-theme 時跟隨系統偏好；<html> 或 <body> 上有任何 data-theme
+   （包含 "dark"）就不套用。不支援 :has() 的瀏覽器會略過整條規則，維持深色預設 */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]):not(:has(> body[data-theme])) {
+    --sanring-background: #f6f8f8;
+    --sanring-foreground: var(--sanring-neutral-90);
+    --sanring-muted: var(--sanring-neutral-70);
+    --sanring-border: #d9e1e2;
+    --sanring-border-strong: #aebdc0;
+    --sanring-surface: #ffffff;
+    --sanring-surface-strong: #eef4f5;
+    --sanring-elevated: #ffffff;
+    --sanring-control: var(--sanring-neutral-90);
+    --sanring-control-foreground: #ffffff;
+    --sanring-active: #d8eef1;
+
+    --sanring-progress-shimmer: rgba(255, 255, 255, 0.45);
+    --sanring-progress-track: var(--sanring-surface-strong);
+    --sanring-progress-bar: var(--sanring-control);
+    --sanring-badge-default: var(--sanring-muted);
+  }
 }

@@ -141,6 +141,20 @@ export const docsBlockItems: DocsBlockNavItem[] = (
       active: true,
     },
     {
+      id: 'account-menu',
+      labelKey: 'blocks.accountMenu.title',
+      descriptionKey: 'blocks.accountMenu.body',
+      path: '/blocks/account-menu',
+      active: true,
+    },
+    {
+      id: 'app-footer',
+      labelKey: 'blocks.footer.title',
+      descriptionKey: 'blocks.footer.body',
+      path: '/blocks/app-footer',
+      active: true,
+    },
+    {
       id: 'notification-bell',
       labelKey: 'blocks.bell.title',
       descriptionKey: 'blocks.bell.body',

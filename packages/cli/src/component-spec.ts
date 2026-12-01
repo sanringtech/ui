@@ -14,7 +14,17 @@ export interface ComponentSpecKeyboardRow {
 
 export interface ComponentSpec {
   name: string;
+  /** Present on block specs (keyed `block/<name>` in specs.json). */
+  kind?: 'block';
   title?: string;
+  scenario?: string;
+  composition?: string;
+  componentDeps?: string[];
+  peerDependencies?: Record<string, string>;
+  files?: string[];
+  /** Component class / setup code that goes with `example` (blocks). */
+  setup?: string;
+  notes?: string[];
   description?: string;
   aliases?: string[];
   anatomy?: string;
@@ -76,8 +86,24 @@ export function formatComponentSpec(spec: ComponentSpec): string {
   ];
   if (spec.description) lines.push('', spec.description);
   if (spec.aliases?.length) lines.push('', `Aliases: ${spec.aliases.join(', ')}`);
+  if (spec.scenario) lines.push('', 'When to use:', spec.scenario);
+  if (spec.componentDeps) {
+    lines.push(
+      '',
+      `Components used: ${spec.componentDeps.length ? spec.componentDeps.join(', ') : 'none'}`,
+    );
+  }
+  if (spec.composition) lines.push(spec.composition);
+  if (spec.peerDependencies && Object.keys(spec.peerDependencies).length > 0) {
+    lines.push(
+      '',
+      `Peer dependencies: ${Object.entries(spec.peerDependencies).map(([pkg, ver]) => `${pkg}@${ver}`).join(', ')}`,
+    );
+  }
+  if (spec.files?.length) lines.push('', 'Files:', ...spec.files.map((file) => `  ${file}`));
   if (spec.anatomy) lines.push('', 'Anatomy:', spec.anatomy);
   if (spec.usageImport) lines.push('', 'Import:', spec.usageImport);
+  if (spec.setup) lines.push('', 'Setup:', spec.setup);
   if (spec.example) lines.push('', 'Example:', spec.example);
   if (spec.api?.length) {
     lines.push('', 'API:');
@@ -98,6 +124,10 @@ export function formatComponentSpec(spec: ComponentSpec): string {
   if (spec.stateModel?.length) {
     lines.push('', 'State model:');
     for (const item of spec.stateModel) lines.push(`  - ${item}`);
+  }
+  if (spec.notes?.length) {
+    lines.push('', 'Notes:');
+    for (const item of spec.notes) lines.push(`  - ${item}`);
   }
   lines.push(
     '',

@@ -105,7 +105,7 @@ const SEED: TablePageRow[] = [
           [ngModel]="statusFilter()"
           (ngModelChange)="statusFilter.set($event); pageIndex.set(0)"
         >
-          <button sanringSelectTrigger type="button">
+          <button sanringSelectTrigger type="button" ariaLabel="Filter by status">
             <sanring-select-value placeholder="Status" />
           </button>
           <sanring-select-content>
@@ -165,7 +165,7 @@ const SEED: TablePageRow[] = [
               </td>
             </ng-container>
             <ng-container sanringColumnDef="actions" width="56px">
-              <th sanringHeaderCell *sanringHeaderCellDef></th>
+              <th sanringHeaderCell *sanringHeaderCellDef><span class="sr-only">Actions</span></th>
               <td sanringCell *sanringCellDef="let row">
                 <sanring-dropdown-menu>
                   <button

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pc from 'picocolors';
+import { assertInside, isSafeRegistryFilePath, isSafeRegistryItemName } from './path-safety.js';
 
 // ---------------------------------------------------------------------------
 // Package manager detection
@@ -172,11 +173,14 @@ export function registryInstallables(registry: Registry): RegistryComponent[] {
 }
 
 export function findRegistryItem(registry: Registry, rawName: string): RegistryComponent | undefined {
-  const { name } = parseBlockRef(rawName);
-  return (
-    registry.components.find((item) => item.name === name) ??
-    registry.blocks?.find((item) => item.name === name)
-  );
+  const { name, preferBlock } = parseBlockRef(rawName);
+  const block = registry.blocks?.find((item) => item.name === name);
+  if (preferBlock) return block;
+  return registry.components.find((item) => item.name === name) ?? block;
+}
+
+export function isRegistryBlock(registry: Registry, item: RegistryComponent): boolean {
+  return registry.blocks?.includes(item) ?? false;
 }
 
 export function registryItemRemotePath(file: string, name: string, index: RegistryIndex): string {
@@ -243,16 +247,39 @@ function validateOptionalPeerDependencies(
   return false;
 }
 
+function validateItemName(errors: string[], name: unknown, path: string): void {
+  if (typeof name !== 'string') {
+    errors.push(`${path}.name must be a string`);
+  } else if (!isSafeRegistryItemName(name)) {
+    errors.push(`${path}.name ${JSON.stringify(name)} must match [a-z0-9-] (lowercase kebab-case)`);
+  }
+}
+
+// Registry file entries are joined onto the user's project directories, so a
+// third-party registry must not be able to point them outside (absolute
+// paths, `..` segments) or smuggle separators/NULs past that check.
+function validateFilePath(errors: string[], file: string, path: string): void {
+  if (!isSafeRegistryFilePath(file)) {
+    errors.push(
+      `${path} ${JSON.stringify(file)} must be a relative path without "..", backslashes or NUL bytes`,
+    );
+  }
+}
+
 function validateRegistryItem(errors: string[], item: unknown, path: string): void {
   if (!isRecord(item)) {
     errors.push(`${path} must be an object`);
     return;
   }
-  if (typeof item.name !== 'string') errors.push(`${path}.name must be a string`);
+  validateItemName(errors, item.name, path);
   if (typeof item.description !== 'string') {
     errors.push(`${path}.description must be a string`);
   }
-  if (!isStringArray(item.files)) errors.push(`${path}.files must be an array of strings`);
+  if (!isStringArray(item.files)) {
+    errors.push(`${path}.files must be an array of strings`);
+  } else {
+    item.files.forEach((file, index) => validateFilePath(errors, file, `${path}.files[${index}]`));
+  }
   validateOptionalStringArray(errors, item.tags, `${path}.tags`);
   validateOptionalStringArray(errors, item.sharedDeps, `${path}.sharedDeps`);
   validateOptionalStringArray(errors, item.componentDeps, `${path}.componentDeps`);
@@ -299,11 +326,12 @@ export function validateRegistry(value: unknown): Registry {
         errors.push(`${path} must be an object`);
         return;
       }
-      if (typeof item.name !== 'string') errors.push(`${path}.name must be a string`);
+      validateItemName(errors, item.name, path);
       if (typeof item.description !== 'string') {
         errors.push(`${path}.description must be a string`);
       }
       if (typeof item.file !== 'string') errors.push(`${path}.file must be a string`);
+      else validateFilePath(errors, item.file, `${path}.file`);
       validateOptionalPeerDependencies(errors, item.peerDependencies, `${path}.peerDependencies`);
     });
   }
@@ -418,7 +446,7 @@ export async function fetchFile(relativePath: string, source?: string): Promise<
 
   // Explicit local path
   if (source && !isUrl(source)) {
-    return readFileSync(join(source, relativePath), 'utf-8');
+    return readFileSync(assertInside(source, join(source, relativePath)), 'utf-8');
   }
 
   // Explicit URL
@@ -427,7 +455,7 @@ export async function fetchFile(relativePath: string, source?: string): Promise<
   }
 
   // Default: local bundle
-  const localPath = join(LOCAL_REGISTRY_DIR, relativePath);
+  const localPath = assertInside(LOCAL_REGISTRY_DIR, join(LOCAL_REGISTRY_DIR, relativePath));
   if (existsSync(localPath)) {
     return readFileSync(localPath, 'utf-8');
   }

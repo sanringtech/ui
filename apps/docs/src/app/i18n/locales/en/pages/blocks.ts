@@ -19,7 +19,7 @@ export const blocksTranslations = {
   'blocks.dashboard.body':
     'Persistent app chrome: sidebar, breadcrumbs, and a user menu. Project your page into ng-content.',
   'blocks.dashboard.scenario':
-    'Use this when you need a standard authenticated app frame — left nav, top breadcrumb trail, and account menu — and want the page body to stay in your router outlet.',
+    'Use this when you need a standard authenticated app frame — left nav, top breadcrumb trail, and account menu — and want the page body to stay in your router outlet. Below 768px the sidebar turns into an off-canvas drawer opened from the header trigger, and the content area spans the full width.',
   'blocks.dashboard.composition':
     'Assembles sidebar for navigation, breadcrumb for location, avatar plus dropdown-menu for the user menu, and badge for optional nav counts.',
 
@@ -53,6 +53,27 @@ export const blocksTranslations = {
   'blocks.org.preview.canvasOnly': 'Canvas only',
   'blocks.org.preview.canvasOnlyDescription':
     'Set `[showTree]="false"` when you only need the chart. Pan, zoom, and card selection still work.',
+
+  'blocks.accountMenu.title': 'Account menu',
+  'blocks.accountMenu.body':
+    'Name, email, and avatar at the right of the top bar, with a menu for personal settings, account security, my systems, language, theme, and sign out.',
+  'blocks.accountMenu.scenario':
+    'Use this in the top bar of any Sanring system that signs in through sanring-sso. Pass the user and the account-center URL; your app handles `logout`, `themeToggle`, and `languageChange`.',
+  'blocks.accountMenu.composition':
+    'avatar shows the photo, initials, and an optional count (`badgeCount`); dropdown-menu holds the items, with lucide icons.',
+  'blocks.accountMenu.notes':
+    'Personal settings, account security, and my systems open the account center in a new tab; set `accountCenterInApp` inside the account center itself to stay in the same tab. Without `accountCenterUrl` (e.g. local dev login) those items and sign out are hidden. The language section only shows with two or more `languages`. Labels default to Traditional Chinese; pass `ACCOUNT_MENU_LABELS_EN` or your own.',
+  'blocks.accountMenu.preview.lastEvent': 'Last event:',
+
+  'blocks.footer.title': 'App footer',
+  'blocks.footer.body':
+    'One centered line across the bottom of the app: © year, owner, product, and Powered by sanring-tech.',
+  'blocks.footer.scenario':
+    'Use this as the last row of the app shell in every Sanring system so the footer reads the same everywhere. Set `product` to the system name.',
+  'blocks.footer.composition':
+    'No other components: a full-width row with a top border. Extra items such as a version or links go after the text through ng-content.',
+  'blocks.footer.notes':
+    'The year is always the current year. `owner` defaults to 聖環科技 and `poweredBy` to sanring-tech; override them only when needed.',
   'blocks.bell.title': 'Notification bell',
   'blocks.bell.body':
     'A bell with an unread count and a panel of notifications, with mark all as read, loading / empty / error states, and a toast when new ones arrive.',

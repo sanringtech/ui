@@ -363,8 +363,60 @@ const INLINE_CODE_CLASS =
         </ul>
       </app-component-page-section>
 
-      <!-- 12. Requirements -->
+      <!-- 12. build -->
       <app-component-page-section [section]="sections[11]">
+        <p class="mt-0 text-base leading-[1.7] text-[var(--docs-muted)]">
+          {{ i18n.t('cli.build.body') }}
+        </p>
+        <app-component-page-code-block class="mt-6" [code]="commands.build" language="bash" />
+        <ul class="mt-4 list-none space-y-2 p-0 text-sm text-[var(--docs-muted)]">
+          <li>
+            <code [class]="inlineCodeClass">-s, --source &lt;path&gt;</code>
+            &mdash; directory containing your component subdirectories (default ./components)
+          </li>
+          <li>
+            <code [class]="inlineCodeClass">-o, --out &lt;path&gt;</code>
+            &mdash; output directory for the generated registry (default ./dist-registry)
+          </li>
+          <li>
+            <code [class]="inlineCodeClass">-n, --name &lt;name&gt;</code>
+            &mdash; registry name (defaults to package.json "name")
+          </li>
+          <li>
+            <code [class]="inlineCodeClass">--manifest &lt;path&gt;</code>
+            &mdash; optional metadata manifest (default registry.manifest.json)
+          </li>
+          <li>
+            <code [class]="inlineCodeClass">--dry-run</code>
+            &mdash; preview without writing files
+          </li>
+          <li>
+            <code [class]="inlineCodeClass">--check</code>
+            &mdash; scan and validate without writing files (CI mode)
+          </li>
+          <li>
+            <code [class]="inlineCodeClass">--json</code>
+            &mdash; machine-readable build results
+          </li>
+        </ul>
+      </app-component-page-section>
+
+      <!-- 13. mcp -->
+      <app-component-page-section [section]="sections[12]">
+        <p class="mt-0 text-base leading-[1.7] text-[var(--docs-muted)]">
+          {{ i18n.t('cli.mcp.body') }}
+        </p>
+        <app-component-page-code-block class="mt-6" [code]="commands.mcp" language="bash" />
+        <ul class="mt-4 list-none space-y-2 p-0 text-sm text-[var(--docs-muted)]">
+          <li>
+            <code [class]="inlineCodeClass">--registry &lt;source&gt;</code>
+            &mdash; custom registry (URL or local path)
+          </li>
+        </ul>
+      </app-component-page-section>
+
+      <!-- 14. Requirements -->
+      <app-component-page-section [section]="sections[13]">
         <p class="mt-0 text-base leading-[1.7] text-[var(--docs-muted)]">
           {{ i18n.t('cli.requirements.body') }}
         </p>
@@ -423,6 +475,8 @@ export class CliPageComponent {
     { id: 'search', titleKey: 'cli.search.title' },
     { id: 'doctor', titleKey: 'cli.doctor.title' },
     { id: 'migrate', titleKey: 'cli.migrate.title' },
+    { id: 'build', titleKey: 'cli.build.title' },
+    { id: 'mcp', titleKey: 'cli.mcp.title' },
     { id: 'requirements', titleKey: 'cli.requirements.title' },
   ];
 
@@ -516,5 +570,18 @@ npx @sanring/cli@latest migrate button
 
 # exit 1 if any migration is needed, without printing steps (CI gate)
 npx @sanring/cli@latest migrate --check`,
+    build: `# build a registry from ./components into ./dist-registry
+npx @sanring/cli@latest build
+
+# custom source and output
+npx @sanring/cli@latest build --source ./src/components --out ./public/registry
+
+# validate only, without writing (CI)
+npx @sanring/cli@latest build --check --json`,
+    mcp: `# start the MCP server over stdio (normally launched by your agent)
+npx @sanring/cli@latest mcp
+
+# point it at your own registry
+npx @sanring/cli@latest mcp --registry https://example.com/registry`,
   };
 }

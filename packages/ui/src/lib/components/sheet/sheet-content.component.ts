@@ -36,10 +36,10 @@ import { OVERLAY_BACKDROP_CLASS, SHEET_SURFACE_CLASS } from './sheet.styles';
 import type { SheetSide } from './sheet.type';
 
 const SIDE_CLASSES: Record<SheetSide, string> = {
-  top: 'inset-x-0 top-0 border-b border-[var(--sanring-border)]',
-  bottom: 'inset-x-0 bottom-0 border-t border-[var(--sanring-border)]',
-  left: 'inset-y-0 left-0 h-full w-3/4 border-r border-[var(--sanring-border)] sm:max-w-sm',
-  right: 'inset-y-0 right-0 h-full w-3/4 border-l border-[var(--sanring-border)] sm:max-w-sm',
+  top: 'inset-x-0 top-0 max-h-dvh overflow-y-auto border-b border-[var(--sanring-border)]',
+  bottom: 'inset-x-0 bottom-0 max-h-dvh overflow-y-auto border-t border-[var(--sanring-border)]',
+  left: 'inset-y-0 left-0 h-full w-3/4 overflow-y-auto border-r border-[var(--sanring-border)] sm:max-w-sm',
+  right: 'inset-y-0 right-0 h-full w-3/4 overflow-y-auto border-l border-[var(--sanring-border)] sm:max-w-sm',
 };
 
 const SIDE_ENTER: Record<SheetSide, string> = {

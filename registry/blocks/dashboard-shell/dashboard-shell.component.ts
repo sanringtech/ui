@@ -35,8 +35,9 @@ export interface DashboardShellNavItem {
     SANRING_SIDEBAR_IMPORTS,
   ],
   template: `
-    <div class="flex min-h-svh w-full">
-      <sanring-sidebar-provider collapsible="icon">
+    <div class="flex min-h-svh w-full min-w-0 overflow-x-clip">
+      <!-- Below md (768px) the sidebar becomes an off-canvas drawer opened by the header trigger. -->
+      <sanring-sidebar-provider collapsible="icon" #sidebarProvider>
         <sanring-sidebar>
           <sanring-sidebar-header>
             <div class="flex items-center gap-3 p-2">
@@ -63,6 +64,7 @@ export interface DashboardShellNavItem {
                         sanringSidebarMenuButton
                         [attr.href]="item.href ?? '#'"
                         [active]="item.label === activeNav()"
+                        (click)="sidebarProvider.setOpenMobile(false)"
                       >
                         @switch (item.label) {
                           @case ('Customers') {
@@ -121,17 +123,17 @@ export interface DashboardShellNavItem {
 
         <div sanringSidebarInset class="flex min-h-svh flex-col bg-[var(--sanring-background)]">
           <header
-            class="flex h-14 items-center gap-3 border-b border-[var(--sanring-border)] px-4"
+            class="flex h-14 min-w-0 items-center gap-3 border-b border-[var(--sanring-border)] px-4"
           >
             <button
               type="button"
               sanringSidebarTrigger
-              class="flex size-9 items-center justify-center rounded-[var(--sanring-radius)] hover:bg-[var(--sanring-surface-strong)]"
+              class="flex size-9 shrink-0 items-center justify-center rounded-[var(--sanring-radius)] hover:bg-[var(--sanring-surface-strong)]"
               aria-label="Toggle sidebar"
             >
               <svg lucidePanelLeft class="size-5"></svg>
             </button>
-            <sanring-breadcrumb>
+            <sanring-breadcrumb class="min-w-0 flex-1 overflow-hidden">
               <sanring-breadcrumb-list>
                 @for (crumb of breadcrumbs(); track crumb; let last = $last) {
                   <sanring-breadcrumb-item>
@@ -147,9 +149,9 @@ export interface DashboardShellNavItem {
                 }
               </sanring-breadcrumb-list>
             </sanring-breadcrumb>
-            <span sanringBadge variant="secondary" class="ml-auto">Live</span>
+            <span sanringBadge variant="secondary" class="ml-auto shrink-0">Live</span>
           </header>
-          <div class="flex-1 p-6">
+          <div class="min-w-0 flex-1 p-4 md:p-6">
             <ng-content />
           </div>
         </div>

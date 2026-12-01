@@ -28,6 +28,8 @@ export class SidebarRailDirective {
       'hover:bg-[var(--sanring-border)] hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sanring-border-strong)] sm:block',
       this.ctx.isOpen() ? 'cursor-w-resize' : 'cursor-e-resize',
       this.class(),
+      // The resize rail is meaningless inside the mobile drawer.
+      this.ctx.isMobile?.() && 'hidden sm:hidden',
     ),
   );
 }

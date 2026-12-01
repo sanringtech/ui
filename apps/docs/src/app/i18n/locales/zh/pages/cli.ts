@@ -3,7 +3,7 @@ export const cliTranslations = {
     '一個命令列工具，能直接把 Sanring UI 元件的原始碼複製進你的專案——順便處理依賴安裝，程式碼完全歸你掌控。',
   'cli.overview.title': '概覽',
   'cli.overview.body':
-    '@sanring/cli 套件讀取跟這個文件站相同的元件 registry，指令依照工作流程的階段分組：init 與 add 負責安裝元件；info、list、search 幫你探索有哪些可用元件；diff、migrate、update、doctor 負責維護已安裝的元件。build（發布 registry）與 mcp（AI agent 入口）各自有獨立頁面——見側邊欄的 Registry 與 MCP。建議每個指令都用 npx 執行，隨時拿到最新版本。',
+    '@sanring/cli 套件讀取跟這個文件站相同的元件 registry，指令依照工作流程的階段分組：init 與 add 負責安裝元件；info、list、search 幫你探索有哪些可用元件；diff、migrate、update、doctor 負責維護已安裝的元件。build 用來發布你自己的 registry，mcp 是 AI agent 的入口——兩者在下方都有簡介，完整說明見側邊欄的 Registry 與 MCP 頁面。建議每個指令都用 npx 執行，隨時拿到最新版本。',
   'cli.init.title': 'init',
   'cli.init.body':
     '每個專案只需執行一次。會確認目前是否在 Angular 專案中，寫入 sanring.config.json 記錄你選擇的元件路徑，產生 src/sanring-theme.css（所有元件都會讀取的 --sanring-* 設計 token，已存在則預設跳過以保護你的客製化），並安裝基礎的 peer dependencies（clsx、tailwind-merge）。',
@@ -34,6 +34,12 @@ export const cliTranslations = {
   'cli.migrate.title': 'migrate',
   'cli.migrate.body':
     '比對每個已安裝元件記錄的版本與目前 registry 的遷移紀錄，印出需要手動處理的破壞性變更步驟。不帶元件名稱會檢查目前已安裝的全部項目。加上 --check 在有任何元件需要遷移時以 exit 1 結束、不印出詳細步驟，適合在合併 registry/CLI 升版前當作 CI 閘門。',
+  'cli.build.title': 'build',
+  'cli.build.body':
+    '從你自己的元件原始碼目錄產生 registry.json 與對應的檔案結構，讓團隊能架設私有 registry，再用 --registry 讓 add、update、mcp 指向它。--source 底下的每個子目錄就是一個元件；peer 與共用相依會從 import 自動偵測，另外可用 registry.manifest.json 補上說明、分組與標籤。加上 --dry-run 預覽，或用 --check 在 CI 中只驗證、不寫入任何檔案。完整格式見 Registry 頁面。',
+  'cli.mcp.title': 'mcp',
+  'cli.mcp.body':
+    '以 stdio 啟動給 AI coding agent（Claude Code、Cursor、Windsurf）使用的 MCP server。通常不用手動執行——把它加進 agent 的 MCP 設定，agent 會自己啟動。它讀取跟 CLI 相同的 registry，提供搜尋元件、讀取元件規格與主題 token、檢查專案，以及執行 init、add、update、remove 的 tool。所有 tool 與設定範例見 MCP 頁面。',
   'cli.requirements.title': '需求',
   'cli.requirements.body':
     'CLI 需要在 Angular 專案根目錄執行。使用前請確認專案已符合以下版本與樣式設定。',

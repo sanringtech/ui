@@ -1,6 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   detectPackageManager,
@@ -113,6 +114,81 @@ describe('expandGithubRegistrySource', () => {
   it('returns undefined for ordinary paths and URLs', () => {
     expect(expandGithubRegistrySource('./registry')).toBeUndefined();
     expect(expandGithubRegistrySource('https://example.com/registry.json')).toBeUndefined();
+  });
+});
+
+describe('validateRegistry path safety', () => {
+  const base = (overrides: { name?: unknown; files?: unknown; sharedFile?: unknown; blocks?: unknown }) => ({
+    name: 'test',
+    shared: [{ name: 'utils', description: '', file: overrides.sharedFile ?? 'shared/utils.ts' }],
+    components: [
+      { name: overrides.name ?? 'button', description: '', files: overrides.files ?? ['button/index.ts'] },
+    ],
+    ...(overrides.blocks ? { blocks: overrides.blocks } : {}),
+  });
+
+  it('accepts the official repo registry', () => {
+    const officialPath = join(dirname(fileURLToPath(import.meta.url)), '../../../registry/registry.json');
+    expect(() => validateRegistry(JSON.parse(readFileSync(officialPath, 'utf-8')))).not.toThrow();
+  });
+
+  it.each(['../evil', 'a/b', 'Button', 'with space', '.hidden', '', 'a\0b', '-lead'])(
+    'rejects component name %j',
+    (name) => {
+      expect(() => validateRegistry(base({ name }))).toThrow(/components\[0\]\.name/);
+    },
+  );
+
+  it('rejects block names outside [a-z0-9-]', () => {
+    expect(() =>
+      validateRegistry(base({ blocks: [{ name: '../../x', description: '', files: ['x/index.ts'] }] })),
+    ).toThrow(/blocks\[0\]\.name/);
+  });
+
+  it('rejects shared names outside [a-z0-9-]', () => {
+    expect(() =>
+      validateRegistry({ ...base({}), shared: [{ name: '../u', description: '', file: 'shared/u.ts' }] }),
+    ).toThrow(/shared\[0\]\.name/);
+  });
+
+  it.each([
+    'button/../../../etc/passwd',
+    '../button/index.ts',
+    'button/..',
+    '/etc/passwd',
+    'C:/Windows/system32/x.ts',
+    'button\\..\\..\\x.ts',
+    'button/index.ts\0.png',
+    '',
+  ])('rejects component file %j', (file) => {
+    expect(() => validateRegistry(base({ files: [file] }))).toThrow(/components\[0\]\.files\[0\]/);
+  });
+
+  it('rejects traversal in block files', () => {
+    expect(() =>
+      validateRegistry(base({ blocks: [{ name: 'login', description: '', files: ['login/../../x.ts'] }] })),
+    ).toThrow(/blocks\[0\]\.files\[0\]/);
+  });
+
+  it.each(['/abs/utils.ts', 'shared/../../utils.ts', 'shared\\utils.ts'])('rejects shared.file %j', (sharedFile) => {
+    expect(() => validateRegistry(base({ sharedFile }))).toThrow(/shared\[0\]\.file/);
+  });
+
+  it('still accepts nested relative paths and dotted file names', () => {
+    expect(() =>
+      validateRegistry(base({ files: ['button/sub/button..spec.ts', 'button/.keep'] })),
+    ).not.toThrow();
+  });
+});
+
+describe('fetchFile path safety', () => {
+  it('refuses to read outside a local registry directory', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sanring-cli-fetchfile-'));
+    try {
+      await expect(fetchFile('../outside.ts', dir)).rejects.toThrow(/outside/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

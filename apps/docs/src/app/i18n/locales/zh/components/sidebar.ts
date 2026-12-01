@@ -46,6 +46,14 @@ export const sidebarTranslations = {
     '控制展開狀態。支援 [(open)] 雙向綁定。當 collapsible 為 none 時會忽略關閉。',
   'sidebar.api.collapsible.description':
     '定義 closed 行為：none 保持開啟、offcanvas 收合到零寬度、icon 保留壓縮 icon 欄。',
+  'sidebar.api.mobile.description':
+    "低於 mobileBreakpoint 時的行為。'drawer' 會把 sidebar 改成 modal off-canvas 抽屜（背景遮罩、Escape 關閉、focus trap、鎖定捲動），由 sanringSidebarTrigger 開啟；'none' 則維持 inline 版面。collapsible 為 none 的 sidebar 一律維持 inline。有 sanring-sidebar-provider 時請設定在 provider 上。",
+  'sidebar.api.mobileBreakpoint.description':
+    '低於此 viewport 寬度（px）時套用手機模式。預設為 Tailwind md 斷點（768）。SSR 一律輸出桌面版面。',
+  'sidebar.api.mobileClass.description':
+    '合併到手機抽屜面板的額外 class（僅 sanring-sidebar）。抽屜寬度可用 --sanring-sidebar-mobile-width CSS 變數覆寫（預設 18rem）。',
+  'sidebar.api.mobileCloseAriaLabel.description':
+    '手機抽屜內關閉按鈕的 accessible label（僅 sanring-sidebar）。',
   'sidebar.api.class.description': '合併到 sidebar 或 slot host element 的額外 class。',
   'sidebar.api.role.description':
     'Sidebar root 的 landmark role；整個區域都是導覽時可改用 navigation。',
@@ -58,11 +66,11 @@ export const sidebarTranslations = {
   'sidebar.api.disabled.description':
     '停用 sanringSidebarMenuButton，阻止點擊啟用並加上 disabled 語意。',
   'sidebar.accessibility.description':
-    'Sidebar 預設是具名的 complementary landmark。Menu button 與 action directive 會保留原生 button/link 行為；套在非原生元素時則補上 button role、焦點與鍵盤操作。需要手機版 modal overlay 時請改用 Sheet。',
+    'Sidebar 預設是具名的 complementary landmark。Menu button 與 action directive 會保留原生 button/link 行為；套在非原生元素時則補上 button role、焦點與鍵盤操作。低於手機斷點時 sidebar 會變成 modal 抽屜（role="dialog"、aria-modal），會鎖住焦點、可用 Escape 或點擊背景關閉，關閉後焦點回到 trigger；此時 trigger 會帶 aria-haspopup="dialog" 並以 aria-expanded 反映抽屜狀態。',
   'sidebar.keyboard.description':
     '原生控制項保留瀏覽器行為；非原生 menu control 支援按鈕鍵盤操作。',
   'sidebar.keyboard.tab': '依照文件順序移動到可 focus 的控制項與連結。',
   'sidebar.keyboard.enterSpace': '啟用 button。anchor 依照瀏覽器原生行為以 Enter 啟用。',
   'sidebar.stateModel.description':
-    "open 描述 sidebar 是否展開。collapsible 控制 closed 的意思：'offcanvas' 會移除 layout 寬度，'icon' 會保留 icon 欄。外部 header button 應直接控制 [(open)]；sanringSidebarTrigger 主要給 sanring-sidebar 的子孫使用。",
+    "open 描述 sidebar 是否展開。collapsible 控制 closed 的意思：'offcanvas' 會移除 layout 寬度，'icon' 會保留 icon 欄。外部 header button 應直接控制 [(open)]；sanringSidebarTrigger 主要給 sanring-sidebar 的子孫使用。手機模式下（isMobile() 為 true）抽屜有獨立的 openMobile 狀態：toggle() 與 sanringSidebarTrigger 只開關抽屜、不改變 open，且 isOpen() 會回報 true，讓抽屜以展開版面呈現。",
 } as const;

@@ -4,6 +4,8 @@ Headless Angular UI components — copy and paste into your project.
 
 Built with Angular 22, Tailwind CSS v4, and `@angular/aria` for accessibility.
 
+Documentation: [ui.sanring.dev](https://ui.sanring.dev)
+
 ---
 
 ## Usage
@@ -30,7 +32,31 @@ Components are copied directly into your source code — you own them and can mo
 
 ## Available Components
 
-accordion · alert · alert-dialog · aspect-ratio · avatar · badge · breadcrumb · button · calendar · card · carousel · checkbox · collapsible · color-picker · combobox · command · context-menu · date-picker · dialog · divider · dropdown-menu · field · file-upload · hover-card · image-cropper · input · label · link · navigation-menu · otp-input · pagination · popover · progress · radio · resizable · scroll-area · select · sheet · sidebar · skeleton · slider · sortable · spinner · stepper · switch · table · tabs · tag · textarea · timeline · toast · toggle · tooltip · transfer · tree
+accordion · alert · alert-dialog · aspect-ratio · avatar · badge · breadcrumb · button · calendar · card · carousel · checkbox · collapsible · color-picker · combobox · command · context-menu · date-picker · dialog · divider · dropdown-menu · field · file-upload · hover-card · image-cropper · input · label · link · navigation-menu · otp-input · pagination · popover · progress · radio · resizable · rich-text-editor · scroll-area · select · sheet · sidebar · skeleton · slider · sortable · spinner · stepper · switch · table · tabs · tag · textarea · timeline · toast · toggle · tooltip · transfer · tree
+
+---
+
+## Blocks
+
+Blocks are page-level templates composed from the components above. Add one with the `block/` prefix:
+
+```bash
+npx @sanring/cli@latest add block/<name>
+
+# e.g.
+npx @sanring/cli@latest add block/dashboard-shell
+```
+
+| Block                 | Description                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `dashboard-shell`     | App chrome with sidebar navigation, breadcrumbs, and a user menu                    |
+| `login`               | Sign-in page with email, password, remember-me, and error alert                     |
+| `table-page`          | Data table page with search, status filter, row selection, sheet editor, and toast  |
+| `org-chart`           | Org chart with dual managers, dotted-line reporting, pan/zoom, and a tree directory |
+| `account-menu`        | Account menu with avatar, settings, language, theme, and sign out                   |
+| `app-footer`          | Full-width footer with year, owner, and product                                     |
+| `notification-bell`   | Notification bell with unread count, list panel, and mark-all-as-read               |
+| `announcement-banner` | Floating announcement cards with optional link and dismiss                          |
 
 ---
 

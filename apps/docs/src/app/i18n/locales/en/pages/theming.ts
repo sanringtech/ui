@@ -27,7 +27,7 @@ export const themingTranslations = {
     'Inputs, progress, and status hints inherit the same semantic tokens.',
   'theming.darkMode.title': 'Dark / light mode',
   'theming.darkMode.body':
-    "Dark is the default — the base :root block defines all dark values. Light mode is a shallow override on :root[data-theme='light']. Toggle it by setting the attribute on <html>.",
+    "Dark is the default — the base :root block defines all dark values. Light mode is a shallow override on [data-theme='light']. Toggle it by setting the attribute on <html> or <body>. When no data-theme attribute is set at all, the tokens follow the OS prefers-color-scheme setting; set data-theme='dark' to force dark.",
   'theming.darkMode.note':
     'This differs from shadcn/ui, which adds a .dark class to <body>. The attribute approach lets you scope light/dark to any subtree, not just the whole document.',
   'theming.presets.title': 'Named presets',
