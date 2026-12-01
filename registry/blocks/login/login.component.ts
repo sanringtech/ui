@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { _IdGenerator } from '@angular/cdk/a11y';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SANRING_ALERT_IMPORTS } from '../alert';
 import { ButtonDirective } from '../button';
@@ -72,11 +73,12 @@ import { LinkDirective } from '../link';
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-2">
                 <sanring-checkbox
+                  [id]="rememberMeId"
                   [checked]="rememberMe"
                   (checkedChange)="rememberMe = $event === true"
                 />
-                <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
-                <label sanringLabel class="text-sm">Remember me</label>
+                <!-- Plain label: sanringLabel only links to a control inside <sanring-field>. -->
+                <label [for]="rememberMeId" class="cursor-pointer text-sm font-medium leading-none">Remember me</label>
               </div>
               <a sanringLink href="#">Forgot password?</a>
             </div>
@@ -104,6 +106,7 @@ export class LoginComponent {
   protected password = '';
   protected rememberMe = false;
   protected readonly submitting = signal(false);
+  protected readonly rememberMeId = inject(_IdGenerator).getId('sanring-login-remember-');
 
   protected onSubmit(): void {
     this.submitting.set(true);

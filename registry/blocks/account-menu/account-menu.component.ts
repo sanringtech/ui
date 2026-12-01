@@ -94,8 +94,9 @@ export const ACCOUNT_MENU_LABELS_EN: AccountMenuLabels = {
     }
     <sanring-dropdown-menu>
       <button type="button" sanringDropdownMenuTrigger [menu]="accountMenu.menu" side="bottom" align="end"
-              class="cursor-pointer rounded-full" [attr.aria-label]="labels().menu" data-testid="account-menu">
-        <sanring-avatar size="md">
+              class="cursor-pointer rounded-full" [attr.aria-label]="triggerLabel()" data-testid="account-menu">
+        <!-- Decorative: the button's aria-label already names it (and carries the badge count). -->
+        <sanring-avatar size="md" aria-hidden="true">
           @if (user()?.avatarUrl; as src) {
             <img sanringAvatarImage [src]="src" alt="" />
           }
@@ -173,6 +174,12 @@ export class AccountMenuComponent {
   readonly logout = output<void>();
   readonly themeToggle = output<void>();
   readonly languageChange = output<string>();
+
+  /** "User menu", or "User menu (3)" with a badge — the avatar inside is hidden from assistive tech. */
+  protected readonly triggerLabel = computed(() => {
+    const count = this.badgeCount();
+    return count > 0 ? `${this.labels().menu} (${count > 99 ? '99+' : count})` : this.labels().menu;
+  });
 
   /** First character of the name; Latin names use the first two letters, upper-cased. */
   protected readonly initials = computed(() => {
