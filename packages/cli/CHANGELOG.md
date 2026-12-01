@@ -1,5 +1,11 @@
 # @sanring/cli
 
+## 0.35.3
+
+### Patch Changes
+
+- 07d2641: Refresh the npm README: commands table, blocks, all 14 MCP tools, theming, responsive behavior, and registry path-safety notes.
+
 ## 0.35.2
 
 ### Patch Changes
