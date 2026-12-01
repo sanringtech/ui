@@ -8,6 +8,8 @@ on:
       - 'apps/docs/**'
       - 'packages/ui/**'
       - 'packages/cli/CHANGELOG.md'
+      # home hero / roadmap version badge is read from this at build time
+      - 'packages/cli/package.json'
       # docs build stages registry/ via apps/docs/scripts/stage-registry.mjs
       - 'registry/**'
       - 'apps/docs/scripts/**'

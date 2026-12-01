@@ -1,31 +1,44 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideChevronRight, LucideRocket } from '@lucide/angular';
 import { ButtonDirective } from '@sanring/ui';
+import { cliChangelogUrl, cliVersion, cliVersionHasNotes } from '../../cli-version';
 import { I18nService } from '../../i18n/i18n.service';
-import { cliVersionChangelog } from '../changelog/component-changelog';
 import { HomeHeroDemoPanelComponent } from './home-hero-demo-panel.component';
 
 @Component({
   selector: 'app-home-hero-section',
   standalone: true,
-  imports: [RouterLink, ButtonDirective, HomeHeroDemoPanelComponent, LucideChevronRight, LucideRocket],
+  imports: [NgTemplateOutlet, RouterLink, ButtonDirective, HomeHeroDemoPanelComponent, LucideChevronRight, LucideRocket],
   template: `
     <section
       class="grid gap-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(360px,0.92fr)] lg:items-start lg:gap-20"
       aria-labelledby="home-title"
     >
       <div class="min-w-0">
-        <a
-          class="inline-flex min-w-0 items-center gap-2.5 rounded-[var(--sanring-radius)] border border-[var(--docs-border)] bg-[var(--docs-surface)] py-2 pl-3.5 pr-3 text-sm font-semibold text-[var(--docs-fg)] no-underline transition-colors hover:border-[var(--docs-border-strong)] hover:bg-[var(--docs-elevated)]"
-          routerLink="/version-notes"
-        >
+        @if (hasVersionNotes) {
+          <a [class]="releaseBadgeClass" routerLink="/version-notes" data-testid="home-release-badge">
+            <ng-container [ngTemplateOutlet]="releaseBadge" />
+          </a>
+        } @else {
+          <a
+            [class]="releaseBadgeClass"
+            [href]="changelogUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="home-release-badge"
+          >
+            <ng-container [ngTemplateOutlet]="releaseBadge" />
+          </a>
+        }
+        <ng-template #releaseBadge>
           <svg class="size-4 shrink-0 text-[var(--docs-accent-strong)]" lucideRocket></svg>
-          <span class="font-mono">{{ releaseVersion }}</span>
+          <span class="font-mono" data-testid="home-release-version">{{ releaseVersion }}</span>
           <span class="h-3.5 w-px shrink-0 bg-[var(--docs-border-strong)]"></span>
           <span class="truncate text-[var(--docs-accent-strong)]">{{ i18n.t('home.release.label') }}</span>
           <svg class="size-4 shrink-0" lucideChevronRight></svg>
-        </a>
+        </ng-template>
 
         <div class="mt-20 max-[860px]:mt-16 max-[520px]:mt-14">
           <p
@@ -77,5 +90,11 @@ import { HomeHeroDemoPanelComponent } from './home-hero-demo-panel.component';
 })
 export class HomeHeroSectionComponent {
   protected readonly i18n = inject(I18nService);
-  protected readonly releaseVersion = `v${cliVersionChangelog[0].version}`;
+  /** Badge text comes from packages/cli/package.json, not the hand-maintained changelog. */
+  protected readonly releaseVersion = `v${cliVersion}`;
+  /** Link to the docs version notes when they cover this release, else to the CLI CHANGELOG.md. */
+  protected readonly hasVersionNotes = cliVersionHasNotes;
+  protected readonly changelogUrl = cliChangelogUrl;
+  protected readonly releaseBadgeClass =
+    'inline-flex min-w-0 items-center gap-2.5 rounded-[var(--sanring-radius)] border border-[var(--docs-border)] bg-[var(--docs-surface)] py-2 pl-3.5 pr-3 text-sm font-semibold text-[var(--docs-fg)] no-underline transition-colors hover:border-[var(--docs-border-strong)] hover:bg-[var(--docs-elevated)]';
 }

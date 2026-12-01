@@ -2,7 +2,7 @@ import { Component, effect, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ComponentPageSectionDefinition } from '../../docs-schema/component-page.types';
 import { I18nService } from '../../i18n/i18n.service';
-import { cliVersionChangelog } from '../changelog/component-changelog';
+import { cliVersion } from '../../cli-version';
 import { SeoService } from '../../seo/seo.service';
 import {
   ComponentPageComponent,
@@ -203,7 +203,7 @@ interface RoadmapComponentRow {
 })
 export class RoadmapPageComponent {
   protected readonly i18n = inject(I18nService);
-  protected readonly releaseVersion = `v${cliVersionChangelog[0].version}`;
+  protected readonly releaseVersion = `v${cliVersion}`;
   private readonly seo = inject(SeoService);
 
   constructor() {

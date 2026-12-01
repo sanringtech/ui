@@ -39,6 +39,20 @@ function isPatch(version: string): boolean {
  */
 export const cliVersionChangelog: readonly CliVersionEntry[] = [
   {
+    version: '0.35.3',
+    date: '2026-12-01',
+    changes: [
+      {
+        type: 'changed',
+        text: 'npm README rewritten to cover every command, blocks, all 14 MCP tools, theming, responsive behavior and registry path safety.',
+      },
+      {
+        type: 'changed',
+        text: 'Docs site version badge now reads the `@sanring/cli` package version at build time, so it no longer lags behind npm.',
+      },
+    ],
+  },
+  {
     version: '0.35.2',
     date: '2026-12-01',
     changes: [
