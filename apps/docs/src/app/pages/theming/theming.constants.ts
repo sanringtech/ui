@@ -38,8 +38,10 @@ export const themingTokensSource = `:root {
   /* ...plus progress, file-upload, and avatar-badge tokens */
 }
 
-:root[data-theme='light'] {
-  /* shallow overrides — see the generated file for the full list */
+:root[data-theme='light'],
+[data-theme='light'] {
+  /* shallow overrides — see the generated file for the full list;
+     also applied via prefers-color-scheme when no data-theme is set */
   --sanring-background: var(--sanring-neutral-10);
   --sanring-foreground: var(--sanring-neutral-90);
 }`;
@@ -82,8 +84,16 @@ export const themingBrandSource = `/* override Sanring UI tokens with your brand
 export const themingDarkModeCss = `/* dark is default — no selector needed */
 :root { --sanring-background: #070a0b; }
 
-/* light overrides scoped to the attribute */
-:root[data-theme='light'] { --sanring-background: #ffffff; }`;
+/* light overrides scoped to the attribute (on <html> or <body>) */
+:root[data-theme='light'],
+[data-theme='light'] { --sanring-background: #ffffff; }
+
+/* no data-theme set → follow the OS preference */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]):not(:has(> body[data-theme])) {
+    --sanring-background: #ffffff;
+  }
+}`;
 
 export const themingDarkModeToggle = `// switch to light
 document.documentElement.setAttribute('data-theme', 'light');

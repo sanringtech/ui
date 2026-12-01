@@ -26,7 +26,7 @@ export const themingTranslations = {
   'theming.playground.formNote': '輸入框、進度列與狀態提示會沿用同一組語意 token。',
   'theming.darkMode.title': '暗色 / 亮色模式',
   'theming.darkMode.body':
-    "預設為暗色——基礎 :root 區塊定義所有暗色值。亮色模式是 :root[data-theme='light'] 上的淺層覆寫，只需在 <html> 上設定屬性即可切換。",
+    "預設為暗色——基礎 :root 區塊定義所有暗色值。亮色模式是 [data-theme='light'] 上的淺層覆寫，在 <html> 或 <body> 上設定屬性即可切換。完全沒有設定 data-theme 屬性時，token 會跟隨系統的 prefers-color-scheme；設定 data-theme='dark' 可強制暗色。",
   'theming.darkMode.note':
     '這與 shadcn/ui 不同——shadcn 在 <body> 加上 .dark class。屬性方式讓你可以將亮暗主題限定在任意子樹，而不只是整份文件。',
   'theming.presets.title': '具名主題預設',

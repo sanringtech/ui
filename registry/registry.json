@@ -1,7 +1,7 @@
 {
   "$schema": "./registry.schema.json",
   "name": "sanring-ui",
-  "homepage": "https://sanring.dev",
+  "homepage": "https://ui.sanring.dev",
   "groups": [
     {
       "id": "primitives",
@@ -52,6 +52,7 @@
         "breadcrumb",
         "calendar",
         "carousel",
+        "color-picker",
         "combobox",
         "command",
         "context-menu",

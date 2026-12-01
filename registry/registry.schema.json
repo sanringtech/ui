@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ui.sanring.dev/registry.schema.json",
+  "title": "Sanring UI registry",
+  "description": "Shape of registry.json as read by @sanring/cli (see validateRegistry in packages/cli/src/registry.ts). Block names must not collide with component names; that cross-field rule is enforced by the CLI, not by this schema.",
+  "type": "object",
+  "required": ["name", "shared", "components"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": {
+      "type": "string",
+      "description": "Registry identifier."
+    },
+    "homepage": {
+      "type": "string",
+      "description": "Documentation URL for the registry."
+    },
+    "groups": {
+      "type": "array",
+      "description": "Optional grouping of component names for listing/search. Falls back to a single \"components\" group when omitted.",
+      "items": { "$ref": "#/$defs/group" }
+    },
+    "shared": {
+      "type": "array",
+      "description": "Shared files (utils, tokens) installed alongside components. Paths are relative to the registry root.",
+      "items": { "$ref": "#/$defs/shared" }
+    },
+    "components": {
+      "type": "array",
+      "description": "Installable components. File paths are relative to components/.",
+      "items": { "$ref": "#/$defs/item" }
+    },
+    "blocks": {
+      "type": "array",
+      "description": "Page-level templates (installed with `add block/<name>`). Same shape as components; file paths are relative to blocks/.",
+      "items": { "$ref": "#/$defs/item" }
+    }
+  },
+  "$defs": {
+    "stringArray": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "peerDependencies": {
+      "type": "object",
+      "description": "npm package name → version range.",
+      "additionalProperties": { "type": "string" }
+    },
+    "group": {
+      "type": "object",
+      "required": ["id", "title", "components"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "components": { "$ref": "#/$defs/stringArray" }
+      }
+    },
+    "shared": {
+      "type": "object",
+      "required": ["name", "description", "file"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "file": { "type": "string" },
+        "peerDependencies": { "$ref": "#/$defs/peerDependencies" }
+      }
+    },
+    "migration": {
+      "type": "object",
+      "required": ["fromVersion", "breaking", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "fromVersion": {
+          "type": "string",
+          "description": "Users with installedVersion <= fromVersion need this migration."
+        },
+        "breaking": { "type": "boolean" },
+        "steps": { "$ref": "#/$defs/stringArray" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["name", "description", "files"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "since": {
+          "type": "string",
+          "description": "CLI version that first introduced this item."
+        },
+        "files": { "$ref": "#/$defs/stringArray" },
+        "tags": { "$ref": "#/$defs/stringArray" },
+        "sharedDeps": { "$ref": "#/$defs/stringArray" },
+        "componentDeps": { "$ref": "#/$defs/stringArray" },
+        "peerDependencies": { "$ref": "#/$defs/peerDependencies" },
+        "migrations": {
+          "type": "array",
+          "description": "Breaking-change migration guides, ordered oldest-first.",
+          "items": { "$ref": "#/$defs/migration" }
+        }
+      }
+    }
+  }
+}

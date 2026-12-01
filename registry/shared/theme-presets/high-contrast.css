@@ -5,7 +5,8 @@
  * Unlike Slate/Warm (which only swap the primary scale and let the semantic
  * layer's var() references follow along), this preset overrides the
  * semantic background/foreground/border/surface tokens directly in both the
- * dark (:root) and light (:root[data-theme='light']) blocks, since the goal
+ * dark (:root) and light ([data-theme='light'] plus the prefers-color-scheme
+ * fallback) blocks, since the goal
  * is pushing those specific tokens to near-pure black/white — not just
  * recoloring the brand accent. Radius also collapses toward square corners,
  * a common high-contrast/utilitarian convention.
@@ -38,7 +39,8 @@
   --sanring-control-foreground: #000000;
 }
 
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-theme='light'] {
   --sanring-background: #ffffff;
   --sanring-foreground: #000000;
   --sanring-muted: #333333;
@@ -49,4 +51,20 @@
   --sanring-elevated: #f5f5f5;
   --sanring-control: #000000;
   --sanring-control-foreground: #ffffff;
+}
+
+/* Mirrors the base file's prefers-color-scheme fallback (no data-theme set). */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]):not(:has(> body[data-theme])) {
+    --sanring-background: #ffffff;
+    --sanring-foreground: #000000;
+    --sanring-muted: #333333;
+    --sanring-border: #000000;
+    --sanring-border-strong: #000000;
+    --sanring-surface: #ffffff;
+    --sanring-surface-strong: #f0f0f0;
+    --sanring-elevated: #f5f5f5;
+    --sanring-control: #000000;
+    --sanring-control-foreground: #ffffff;
+  }
 }
