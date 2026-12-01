@@ -19,6 +19,7 @@ import {
   parseBlockRef,
   registryItemRemotePath,
 } from '../registry.js';
+import { safeJoin } from '../path-safety.js';
 import {
   confirmPrompt,
   getCliVersion,
@@ -96,15 +97,15 @@ export function collectOverwriteCandidates(
     if (!shared) continue;
 
     const fileName = registryRelativePath(shared.file, 'shared');
-    const dest = join(sharedDestDir, fileName);
+    const dest = safeJoin(sharedDestDir, fileName);
     if (existsSync(dest)) candidates.push({ label: `shared/${fileName}`, dest });
   }
 
   for (const component of components) {
-    const destDir = join(componentBasePath, component.name);
+    const destDir = safeJoin(componentBasePath, component.name);
     for (const file of component.files) {
       const fileName = registryRelativePath(file, component.name);
-      const dest = join(destDir, fileName);
+      const dest = safeJoin(destDir, fileName);
       if (existsSync(dest)) candidates.push({ label: `${component.name}/${fileName}`, dest });
     }
   }
@@ -446,7 +447,7 @@ export const addCommand = new Command('add')
             return [];
           }
           const fileName = registryRelativePath(shared.file, 'shared');
-          const dest = join(sharedDestDir, fileName);
+          const dest = safeJoin(sharedDestDir, fileName);
           return [{ shared, fileName, dest, remotePath: shared.file }];
         });
 
@@ -497,7 +498,7 @@ export const addCommand = new Command('add')
 
       // Component files
       for (const component of toInstall) {
-        const destDir = join(componentBasePath, component.name);
+        const destDir = safeJoin(componentBasePath, component.name);
         const label = autoAdded.includes(component.name)
           ? `${component.name} ${pc.dim('(dependency)')}`
           : component.name;
@@ -505,7 +506,7 @@ export const addCommand = new Command('add')
 
         const fileJobs: ComponentFileJob[] = component.files.map((file) => {
           const fileName = registryRelativePath(file, component.name);
-          const dest = join(destDir, fileName);
+          const dest = safeJoin(destDir, fileName);
           return { file, fileName, dest, remotePath: registryItemRemotePath(file, component.name, registryIndex) };
         });
 

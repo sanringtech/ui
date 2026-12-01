@@ -8,6 +8,7 @@ import {
   type Registry,
   type RegistryIndex,
 } from '../registry.js';
+import { safeJoin } from '../path-safety.js';
 import {
   confirmPrompt,
   DEFAULT_COMPONENT_PATH,
@@ -170,7 +171,7 @@ export const removeCommand = new Command('remove')
       }
 
       const filePlans = plan.toRemove.map((name) => {
-        const dir = join(componentBasePath, name);
+        const dir = safeJoin(componentBasePath, name);
         const tracked = new Set(
           (registryIndex.componentsByName.get(name)?.files ?? []).map((file) => registryRelativePath(file, name)),
         );
@@ -222,9 +223,9 @@ export const removeCommand = new Command('remove')
 
       for (const name of plan.toRemove) {
         const filePlan = filePlans.find((item) => item.name === name)!;
-        const dir = join(componentBasePath, name);
+        const dir = safeJoin(componentBasePath, name);
         for (const file of filePlan.tracked) {
-          const filePath = join(dir, file);
+          const filePath = safeJoin(dir, file);
           if (existsSync(filePath)) unlinkSync(filePath);
           for (const label of Object.keys(installedHashes)) {
             if (label === `${name}/${file}`) {

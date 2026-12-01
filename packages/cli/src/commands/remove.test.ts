@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Registry, RegistryComponent } from '../registry.js';
@@ -144,6 +144,36 @@ describe('removeCommand (integration)', () => {
     expect(readConfig(projectDir)?.installedHashes?.['widget/index.ts']).toBeDefined();
 
     exitSpy.mockRestore();
+  });
+
+  it.each([
+    ['a ".." file entry', (r: Registry) => (r.components[0]!.files = ['widget/../../../../victim.ts'])],
+    ['an absolute file entry', (r: Registry) => (r.components[0]!.files = ['/tmp/victim.ts'])],
+    ['a traversal component name', (r: Registry) => (r.components[0]!.name = '..')],
+  ])('refuses a registry with %s and deletes nothing', async (_label, mutate) => {
+    const victim = join(projectDir, 'victim.ts');
+    writeFileSync(victim, 'keep me\n', 'utf-8');
+    const registryPath = join(registryDir, 'registry.json');
+    const fixtureRegistry: Registry = JSON.parse(readFileSync(registryPath, 'utf-8'));
+    mutate(fixtureRegistry);
+    writeFileSync(registryPath, JSON.stringify(fixtureRegistry, null, 2), 'utf-8');
+
+    const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('process.exit');
+    });
+    const errors: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      errors.push(args.join(' '));
+    });
+
+    await expect(
+      removeCommand.parseAsync(['widget', '--registry', registryDir, '--yes'], { from: 'user' }),
+    ).rejects.toThrow('process.exit');
+
+    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(errors.some((e) => e.includes('components[0]'))).toBe(true);
+    expect(readFileSync(victim, 'utf-8')).toBe('keep me\n');
+    expect(existsSync(join(projectDir, 'src/app/components/ui/widget/index.ts'))).toBe(true);
   });
 
   it('preserves registries/defaultRegistry from the existing config on write', async () => {

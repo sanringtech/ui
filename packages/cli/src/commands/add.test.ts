@@ -194,6 +194,33 @@ describe('collectOverwriteCandidates', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  // Defense in depth: even if an unvalidated registry object reaches this
+  // code, destination paths must not resolve outside their base directory.
+  it('throws instead of resolving a destination outside the component directory', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sanring-cli-add-'));
+
+    try {
+      expect(() =>
+        collectOverwriteCandidates(
+          [component({ name: 'button', files: ['button/../../../outside.ts'] })],
+          shared,
+          join(dir, 'components'),
+          join(dir, 'components', 'shared'),
+        ),
+      ).toThrow(/outside/);
+      expect(() =>
+        collectOverwriteCandidates(
+          [component({ name: '../escape' })],
+          shared,
+          join(dir, 'components'),
+          join(dir, 'components', 'shared'),
+        ),
+      ).toThrow(/outside/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('addCommand (integration)', () => {
@@ -266,6 +293,64 @@ describe('addCommand (integration)', () => {
 
     rmSync(brokenRegistryDir, { recursive: true, force: true });
     exitSpy.mockRestore();
+  });
+
+  describe('path traversal from an untrusted registry', () => {
+    function poisonRegistry(mutate: (registry: Registry) => void): void {
+      const registryPath = join(registryDir, 'registry.json');
+      const fixture = JSON.parse(readFileSync(registryPath, 'utf-8')) as Registry;
+      mutate(fixture);
+      writeFileSync(registryPath, JSON.stringify(fixture, null, 2), 'utf-8');
+      // The payload the traversal would read/write if it were not rejected.
+      writeFileSync(join(registryDir, 'evil.ts'), 'pwned\n', 'utf-8');
+    }
+
+    async function expectRejected(args: string[]): Promise<string[]> {
+      const errors: string[] = [];
+      vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => {
+        errors.push(a.join(' '));
+      });
+      const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
+        throw new Error('process.exit');
+      });
+      await expect(addCommand.parseAsync(args, { from: 'user' })).rejects.toThrow('process.exit');
+      expect(exitSpy).toHaveBeenCalledWith(1);
+      return errors;
+    }
+
+    it('rejects a component file entry with ".." segments and writes nothing', async () => {
+      poisonRegistry((r) => {
+        r.components[0]!.files = ['widget/../../../../evil.ts'];
+      });
+
+      const errors = await expectRejected(['widget', '--registry', registryDir]);
+
+      expect(errors.join('\n')).toContain('components[0].files[0]');
+      expect(existsSync(join(projectDir, 'evil.ts'))).toBe(false);
+      expect(existsSync(join(projectDir, 'src'))).toBe(false);
+    });
+
+    it('rejects an absolute shared.file path', async () => {
+      poisonRegistry((r) => {
+        r.shared[0]!.file = join(projectDir, 'evil.ts');
+      });
+
+      const errors = await expectRejected(['widget', '--registry', registryDir]);
+
+      expect(errors.join('\n')).toContain('shared[0].file');
+      expect(existsSync(join(projectDir, 'src'))).toBe(false);
+    });
+
+    it('rejects a component name that would escape the component directory', async () => {
+      poisonRegistry((r) => {
+        r.components[0]!.name = '../../escape';
+      });
+
+      const errors = await expectRejected(['../../escape', '--registry', registryDir]);
+
+      expect(errors.join('\n')).toContain('components[0].name');
+      expect(existsSync(join(projectDir, 'escape'))).toBe(false);
+    });
   });
 
   it('preserves registries/defaultRegistry from the existing config on write', async () => {

@@ -12,6 +12,7 @@ import {
   type RegistryComponent,
   type RegistryIndex,
 } from '../registry.js';
+import { safeJoin } from '../path-safety.js';
 import {
   fetchTextTargetsConcurrent,
   isUntouchedSinceInstall,
@@ -106,14 +107,14 @@ export function buildDiffJobs(
     if (!shared) continue;
     const fileName = registryRelativePath(shared.file, 'shared');
     const label = `shared/${fileName}`;
-    jobs.push({ componentName: '__shared__', label, localPath: join(options.sharedDestDir, fileName), remotePath: shared.file, recordedHash: options.installedHashes?.[label] });
+    jobs.push({ componentName: '__shared__', label, localPath: safeJoin(options.sharedDestDir, fileName), remotePath: shared.file, recordedHash: options.installedHashes?.[label] });
   }
   for (const component of components) {
-    const destDir = join(options.componentBasePath, component.name);
+    const destDir = safeJoin(options.componentBasePath, component.name);
     for (const file of component.files) {
       const fileName = registryRelativePath(file, component.name);
       const label = `${component.name}/${fileName}`;
-      jobs.push({ componentName: component.name, label, localPath: join(destDir, fileName), remotePath: registryItemRemotePath(file, component.name, registryIndex), recordedHash: options.installedHashes?.[label] });
+      jobs.push({ componentName: component.name, label, localPath: safeJoin(destDir, fileName), remotePath: registryItemRemotePath(file, component.name, registryIndex), recordedHash: options.installedHashes?.[label] });
     }
   }
   return jobs;

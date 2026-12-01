@@ -21,6 +21,7 @@ import {
   type Registry,
   type RegistryComponent,
 } from '../registry.js';
+import { safeJoin } from '../path-safety.js';
 import { findRegistryReferenceIssues } from '../registry-integrity.js';
 import { isAngularProject, readConfig, resolveComponentBasePath, resolveRegistrySource, semverLte } from '../utils.js';
 import { fetchComponentSpecs, formatComponentSpec, rankRegistryItems } from '../component-spec.js';
@@ -497,7 +498,7 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): Server {
         let changed = 0;
         for (const file of component.files) {
           const fileName = registryRelativePath(file, component.name);
-          const localPath = join(base, component.name, fileName);
+          const localPath = safeJoin(base, component.name, fileName);
           if (!existsSync(localPath)) {
             lines.push(`+ ${component.name}/${fileName} (missing locally)`);
             changed++;
@@ -732,17 +733,17 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): Server {
             const shared = registryIndex.sharedByName.get(depName);
             if (!shared) continue;
             const fileName = registryRelativePath(shared.file, 'shared');
-            const exists = existsSync(join(sharedDestDir, fileName));
+            const exists = existsSync(safeJoin(sharedDestDir, fileName));
             fileLines.push(`  ${exists ? '~' : '+'} shared/${fileName}${exists ? ' (exists, would be skipped)' : ' (new)'}`);
             if (exists) skipCount++;
             else newCount++;
           }
 
           for (const c of toInstall) {
-            const destDir = join(componentBasePath, c.name);
+            const destDir = safeJoin(componentBasePath, c.name);
             for (const file of c.files) {
               const fileName = registryRelativePath(file, c.name);
-              const exists = existsSync(join(destDir, fileName));
+              const exists = existsSync(safeJoin(destDir, fileName));
               fileLines.push(`  ${exists ? '~' : '+'} ${c.name}/${fileName}${exists ? ' (exists, would be skipped)' : ' (new)'}`);
               if (exists) skipCount++;
               else newCount++;
