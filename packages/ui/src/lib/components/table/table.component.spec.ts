@@ -97,7 +97,7 @@ class TableTestHost {
     TableRowDirective,
   ],
   template: `
-    <sanring-table-container>
+    <sanring-table-container style="--sanring-background: rgb(1, 2, 3)">
       <table cdk-table sanringTable [dataSource]="data">
         <ng-container sanringColumnDef="name" sticky>
           <th sanringHeaderCell *sanringHeaderCellDef>Name</th>
@@ -170,8 +170,9 @@ describe('TableComponent', () => {
     const cell = fixture.nativeElement.querySelector('td') as HTMLElement;
     expect(header.className).toContain('cdk-table-sticky');
     expect(cell.className).toContain('cdk-table-sticky');
-    expect(getComputedStyle(header).backgroundColor).toBe('var(--sanring-background)');
-    expect(getComputedStyle(cell).backgroundColor).toBe('var(--sanring-background)');
+    // jsdom 31 起 getComputedStyle 會解析 var()，所以在 host 上定義 token 並比對解析後的顏色
+    expect(getComputedStyle(header).backgroundColor).toBe('rgb(1, 2, 3)');
+    expect(getComputedStyle(cell).backgroundColor).toBe('rgb(1, 2, 3)');
   });
 
   it('has no axe-detectable a11y violations', async () => {
@@ -282,6 +283,14 @@ class TableColumnSizingTestHost {
   data = [{ name: 'Ada', role: 'Engineer', id: 1 }];
 }
 
+// jsdom 的 CSSOM 會依版本以不同精度序列化百分比（28：'66.66666666666666%'、
+// 31：'66.6667%'），所以只比對單位與數值，不比對字串。
+function expectPercentWidth(el: HTMLElement, expected: number): void {
+  const width = el.style.width;
+  expect(width.endsWith('%')).toBe(true);
+  expect(parseFloat(width)).toBeCloseTo(expected, 3);
+}
+
 describe('TableComponent (column sizing)', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -297,8 +306,8 @@ describe('TableComponent (column sizing)', () => {
     const headers = nativeElement.querySelectorAll<HTMLElement>('th[sanringHeaderCell]');
 
     // ratio 2:1 之間分配 100% —— name 66.67%、role 33.33%；id 是固定寬度，不進比例池
-    expect(headers[0].style.width).toBe('66.66666666666666%');
-    expect(headers[1].style.width).toBe('33.33333333333333%');
+    expectPercentWidth(headers[0], 200 / 3);
+    expectPercentWidth(headers[1], 100 / 3);
     expect(headers[2].style.width).toBe('48px');
   });
 
@@ -369,7 +378,7 @@ describe('TableComponent (dynamic column sizing)', () => {
 
     const headers = () =>
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('th[sanringHeaderCell]');
-    expect(headers()[0].style.width).toBe('66.66666666666666%');
+    expectPercentWidth(headers()[0], 200 / 3);
 
     fixture.componentInstance.role.ratio.set(undefined);
     fixture.detectChanges();
@@ -383,7 +392,7 @@ describe('TableComponent (dynamic column sizing)', () => {
 
     const headers = () =>
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('th[sanringHeaderCell]');
-    expect(headers()[0].style.width).toBe('66.66666666666666%');
+    expectPercentWidth(headers()[0], 200 / 3);
 
     fixture.componentInstance.role.width.set('80px');
     fixture.detectChanges();
