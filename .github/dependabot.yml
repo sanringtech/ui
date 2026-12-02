@@ -6,6 +6,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # 1.83 broke the Angular compiler (NG3004 / NG2012 on Lucide* imports).
+      # Pinned to ~1.18.0 in package.json; only patch updates are allowed.
+      - dependency-name: "@lucide/angular"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
     groups:
       npm-minor-patch:
         update-types:

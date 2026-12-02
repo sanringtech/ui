@@ -13,17 +13,17 @@
   },
   "devDependencies": {
     "@sanring/date-picker-core": "^0.5.0",
-    "axe-core": "^4.13.0"
+    "axe-core": "^4.14.1"
   },
   "dependencies": {
-    "@tiptap/core": "^3.31.4",
-    "@tiptap/extensions": "^3.31.4",
-    "@tiptap/pm": "^3.31.4",
-    "@tiptap/starter-kit": "^3.31.4",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extensions": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "clsx": "^2.1.1",
     "embla-carousel": "^8.6.0",
-    "tailwind-merge": "^3.6.0",
-    "tslib": "^2.3.0"
+    "tailwind-merge": "^3.7.1",
+    "tslib": "^2.9.1"
   },
   "sideEffects": false
 }
