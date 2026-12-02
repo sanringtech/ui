@@ -1,5 +1,17 @@
 # @sanring/cli
 
+## 0.36.0
+
+### Minor Changes
+
+- cdccc4d: **Breaking:** `@sanring/cli` now requires Node.js >= 22.12.0 (previously >= 18), because its `commander` dependency was upgraded from 12 to 15, which is ESM-only and needs Node.js 22.12. `sanring doctor` now checks the full version (major.minor.patch), so Node.js 22.11.x and older are reported as errors. Angular 22 apps already need a newer Node.js (`^22.22.3 || ^24.15.0 || ^26.0.0`), so most projects are unaffected.
+
+### Patch Changes
+
+- b98ba78: Bump non-breaking dependencies: `@modelcontextprotocol/sdk` ^1.32.2, `@angular-devkit/schematics` ^22.3.0, `@types/node` ^26.6.11.
+- f653695: Upgrade the `diff` dependency from 7 to 9 and drop the now-redundant `@types/diff` (diff ships its own types). Only `diffLines` is used; no user-facing API change expected.
+- 967aca9: org-chart block: Fit no longer zooms to the minimum and pushes cards off-screen when the viewport has no size yet (hidden tab, collapsed panel). The initial fit now waits until the viewport can be measured, and a Fit you click is no longer overwritten by the delayed initial fit.
+
 ## 0.35.3
 
 ### Patch Changes
