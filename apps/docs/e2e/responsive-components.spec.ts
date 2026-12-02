@@ -88,6 +88,24 @@ test.describe('responsive components (375x812)', () => {
     await expectNoHorizontalOverflow(page);
   });
 
+  test('announcement-banner: card stays inside its preview and dismiss works with a normal click', async ({
+    page,
+  }) => {
+    await page.goto('/blocks/announcement-banner');
+    const dismiss = page.getByRole('button', { name: 'Dismiss announcement' }).first();
+    await dismiss.scrollIntoViewIfNeeded();
+    await expectWithinViewport(page, '[data-testid="announcement-dismiss"]');
+
+    const frame = await page.getByTestId('announcement-preview-frame').boundingBox();
+    const card = await page.getByTestId('announcement-banner').first().boundingBox();
+    expect(card!.x).toBeGreaterThanOrEqual(frame!.x);
+    expect(card!.x + card!.width).toBeLessThanOrEqual(frame!.x + frame!.width + 0.5);
+
+    await dismiss.click();
+    await expect(page.getByTestId('announcement-banner')).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+  });
+
   test('dialog demo fits within the viewport', async ({ page }) => {
     await page.goto('/components/dialog');
     await page.getByRole('button', { name: 'Open dialog' }).first().click();

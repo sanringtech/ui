@@ -68,7 +68,7 @@ const POSITION_CLASSES: Record<AnnouncementBannerPosition, string> = {
           <div role="status" data-testid="announcement-banner"
                class="pointer-events-auto flex items-start gap-3 rounded-[var(--sanring-radius)] border border-l-4 border-[var(--sanring-border)] border-l-[var(--sanring-info-50)] bg-[var(--sanring-surface)] p-3 text-sm text-[var(--sanring-foreground)] shadow-lg">
             <svg lucideMegaphone class="mt-0.5 size-4 shrink-0 text-[var(--sanring-info-50)]" aria-hidden="true"></svg>
-            <p class="min-w-0 flex-1">
+            <p class="min-w-0 flex-1 [overflow-wrap:anywhere]">
               {{ b.text }}
               @if (b.link) {
                 <a [href]="b.link" class="mt-1 flex w-fit items-center gap-1 font-medium underline underline-offset-2 hover:no-underline"
@@ -97,6 +97,6 @@ export class AnnouncementBannerComponent {
   readonly linkClicked = output<AnnouncementBannerLinkClick>();
 
   protected readonly containerClass = computed(
-    () => `pointer-events-none fixed z-40 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 ${POSITION_CLASSES[this.position()]}`,
+    () => `pointer-events-none fixed z-40 flex w-[min(22rem,calc(100%-2rem))] flex-col gap-2 ${POSITION_CLASSES[this.position()]}`,
   );
 }
