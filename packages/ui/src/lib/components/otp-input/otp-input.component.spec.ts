@@ -63,6 +63,32 @@ class OtpInputFieldTestHost {
 })
 class OtpInputComposedTestHost {}
 
+@Component({
+  imports: [OtpInputComponent],
+  template: `
+    <sanring-otp-input
+      [length]="6"
+      ariaLabel="Verification code"
+      (valueChange)="latestValue = $event"
+      (complete)="latestComplete = $event.value"
+    />
+  `,
+})
+class OtpInputSixDigitTestHost {
+  latestValue = '';
+  latestComplete = '';
+}
+
+function slotAt(fixture: { nativeElement: HTMLElement }, index: number): HTMLElement {
+  return fixture.nativeElement.querySelectorAll<HTMLElement>('[data-otp-slot]')[index];
+}
+
+function activeSlotIndex(fixture: { nativeElement: HTMLElement }): number {
+  return Array.from(
+    fixture.nativeElement.querySelectorAll<HTMLElement>('[data-otp-slot]'),
+  ).findIndex((slot) => slot.getAttribute('data-state') === 'active');
+}
+
 function inputAt(fixture: { nativeElement: HTMLElement }, index: number): HTMLInputElement {
   return fixture.nativeElement.querySelectorAll('input')[index] as HTMLInputElement;
 }
@@ -218,6 +244,74 @@ describe('OtpInputComponent', () => {
 
     expect(slotValues(fixture)).toEqual(['1', '', '3', '4']);
     expect(fixture.componentInstance.latestValue).toBe('134');
+  });
+
+  it('types a 6-digit code one key at a time even when the click lands on a middle slot', () => {
+    const fixture = TestBed.createComponent(OtpInputSixDigitTestHost);
+    fixture.detectChanges();
+
+    const input = inputAt(fixture, 0);
+    // A click on the middle of the field maps to slot 2; typing must still start at slot 0.
+    slotAt(fixture, 2).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    fixture.detectChanges();
+    expect(activeSlotIndex(fixture)).toBe(0);
+
+    for (const key of '123456') {
+      const keydown = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      input.dispatchEvent(keydown);
+      fixture.detectChanges();
+      expect(keydown.defaultPrevented).toBe(true);
+    }
+
+    expect(slotValues(fixture)).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(input.value).toBe('123456');
+    expect(fixture.componentInstance.latestValue).toBe('123456');
+    expect(fixture.componentInstance.latestComplete).toBe('123456');
+  });
+
+  it('types a 6-digit code one input event at a time (virtual keyboards without keydown)', () => {
+    const fixture = TestBed.createComponent(OtpInputSixDigitTestHost);
+    fixture.detectChanges();
+
+    const input = inputAt(fixture, 0);
+    slotAt(fixture, 3).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+
+    Array.from('123456').forEach((key, index) => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Unidentified', bubbles: true }));
+      setInputValue(input, input.value + key);
+      fixture.detectChanges();
+      expect(
+        slotValues(fixture)
+          .slice(0, index + 1)
+          .join(''),
+      ).toBe('123456'.slice(0, index + 1));
+    });
+
+    expect(slotValues(fixture)).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(fixture.componentInstance.latestValue).toBe('123456');
+  });
+
+  it('backspaces through typed digits and lets typing continue from the cleared slot', () => {
+    const fixture = TestBed.createComponent(OtpInputSixDigitTestHost);
+    fixture.detectChanges();
+
+    const input = inputAt(fixture, 0);
+    const press = (key: string) => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+    };
+
+    for (const key of '123456') press(key);
+    press('Backspace');
+    expect(slotValues(fixture)).toEqual(['1', '2', '3', '4', '5', '']);
+    press('Backspace');
+    expect(slotValues(fixture)).toEqual(['1', '2', '3', '4', '', '']);
+    expect(activeSlotIndex(fixture)).toBe(4);
+    expect(fixture.componentInstance.latestValue).toBe('1234');
+
+    press('9');
+    expect(slotValues(fixture)).toEqual(['1', '2', '3', '4', '9', '']);
+    expect(activeSlotIndex(fixture)).toBe(5);
   });
 
   it('moves the active slot with ArrowLeft/ArrowRight/Home/End', () => {
