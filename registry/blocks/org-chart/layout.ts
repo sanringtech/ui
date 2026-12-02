@@ -229,6 +229,10 @@ export interface OrgViewTransform {
  * the viewport has no usable size yet (e.g. not laid out, or inside a hidden
  * tab). Without that guard the scale goes negative, clamps to the minimum zoom,
  * and the centering offset pushes the cards off-screen.
+ *
+ * When the chart only fits below `min`, it is shown at `min` and anchored to its
+ * top-left corner on each axis that overflows, so the rest of the chart lies to
+ * the right / below and can be panned or scrolled into view.
  */
 export function fitOrgView(
   viewport: { width: number; height: number },
@@ -244,9 +248,11 @@ export function fitOrgView(
     1,
   );
   const zoom = Math.min(max, Math.max(min, scale));
+  const offset = (space: number, size: number) =>
+    size > space - padding ? padding / 2 : (space - size) / 2;
   return {
     zoom,
-    panX: (viewport.width - content.width * zoom) / 2,
-    panY: (viewport.height - content.height * zoom) / 2,
+    panX: offset(viewport.width, content.width * zoom),
+    panY: offset(viewport.height, content.height * zoom),
   };
 }

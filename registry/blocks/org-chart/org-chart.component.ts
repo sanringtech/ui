@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
@@ -138,6 +139,7 @@ interface OrgTreeNode {
           (pointermove)="onPointerMove($event)"
           (pointerup)="onPointerUp($event)"
           (pointercancel)="onPointerUp($event)"
+          (scroll)="onViewportScroll()"
         >
           <div
             class="absolute left-0 top-0 origin-top-left will-change-transform"
@@ -177,6 +179,7 @@ interface OrgTreeNode {
                 [attr.data-selected]="node.id === selected()"
                 [attr.aria-pressed]="node.id === selected()"
                 (click)="selected.set(node.id)"
+                (focus)="onCardFocus($event, node.id)"
               >
                 <!-- Decorative: the card button already names the person. -->
                 <sanring-avatar size="sm" aria-hidden="true">
@@ -236,6 +239,7 @@ export class OrgChartComponent {
   protected readonly treeExpanded = linkedSignal(() => this.defaultExpandedIds());
 
   private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
+  private readonly cdr = inject(ChangeDetectorRef);
   private engine?: OrgLayoutEngine & { terminateWorker?: () => void };
   private dragging = false;
   private dragPointerId: number | null = null;
@@ -351,7 +355,7 @@ export class OrgChartComponent {
     const el = this.viewport()?.nativeElement;
     if (!chart || !el) return;
     const fit = fitOrgView({ width: el.clientWidth, height: el.clientHeight }, chart, {
-      min: MIN_ZOOM,
+      min: FIT_MIN_ZOOM,
       max: MAX_ZOOM,
       padding: 24,
     });
@@ -370,6 +374,41 @@ export class OrgChartComponent {
     const z = this.zoom();
     this.panX.set(el.clientWidth / 2 - (node.x + node.width / 2) * z);
     this.panY.set(el.clientHeight / 2 - (node.y + node.height / 2) * z);
+  }
+
+  /**
+   * The viewport clips instead of scrolling, but the browser (focus, find-in-page,
+   * `scrollIntoView`) can still scroll it to reveal an off-screen card. Fold that
+   * scroll offset into the pan so the card stays where the browser put it.
+   */
+  protected onViewportScroll(): void {
+    const el = this.viewport()?.nativeElement;
+    if (!el || (el.scrollLeft === 0 && el.scrollTop === 0)) return;
+    this.panX.update((x) => x - el.scrollLeft);
+    this.panY.update((y) => y - el.scrollTop);
+    this.cdr.detectChanges();
+    el.scrollLeft = 0;
+    el.scrollTop = 0;
+  }
+
+  /** Pans a keyboard-focused card fully into view (pointer focus is left alone). */
+  protected onCardFocus(event: FocusEvent, id: string): void {
+    const target = event.target as HTMLElement | null;
+    if (!target?.matches(':focus-visible')) return;
+    const chart = this.chart();
+    const el = this.viewport()?.nativeElement;
+    const node = chart?.nodes.find((item) => item.id === id);
+    if (!el || !node) return;
+    const z = this.zoom();
+    const reveal = (pan: number, start: number, size: number, space: number) => {
+      const lo = pan + start * z;
+      const hi = lo + size * z;
+      if (lo < CARD_MARGIN) return pan + CARD_MARGIN - lo;
+      if (hi > space - CARD_MARGIN) return pan + Math.max(space - CARD_MARGIN - hi, CARD_MARGIN - lo);
+      return pan;
+    };
+    this.panX.set(reveal(this.panX(), node.x, node.width, el.clientWidth));
+    this.panY.set(reveal(this.panY(), node.y, node.height, el.clientHeight));
   }
 
   protected onWheel(event: WheelEvent): void {
@@ -486,6 +525,9 @@ export class OrgChartComponent {
 }
 
 const MIN_ZOOM = 0.35;
+/** Fit never goes below this, so card text stays readable on narrow canvases. */
+const FIT_MIN_ZOOM = 0.75;
+const CARD_MARGIN = 12;
 const MAX_ZOOM = 2.5;
 
 function clampZoom(value: number): number {

@@ -75,3 +75,33 @@ test.describe('org-chart block', () => {
     await expectNoAxeViolations(page, 'sanring-org-chart');
   });
 });
+
+test.describe('org-chart block at 375px', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('fits at a readable zoom and every card can be clicked', async ({ page }) => {
+    const preview = page.getByRole('group', { name: 'Preview' }).first();
+    const chart = preview.locator('sanring-org-chart');
+    await gotoReady(page, '/blocks/org-chart', preview.locator('[data-org-card="cora"]'));
+
+    const zoomLabel = chart.getByText(/^\s*\d+%\s*$/);
+    const zoomPercent = async () => Number((await zoomLabel.textContent())?.replace(/\D/g, ''));
+    await expect.poll(zoomPercent).toBeGreaterThanOrEqual(75);
+
+    // Cora and Gus start on screen; Quin sits past the right edge and must be scrolled to.
+    for (const [id, name] of [
+      ['cora', /Cora Wu/],
+      ['gus', /Gus Lee/],
+      ['quin', /Quin Fang/],
+    ] as const) {
+      await chart.getByRole('button', { name }).click();
+      await expect(chart.locator(`[data-org-card="${id}"]`)).toHaveAttribute('data-selected', 'true');
+    }
+
+    const viewport = await chart.locator('.cursor-grab').boundingBox();
+    const quin = await chart.locator('[data-org-card="quin"]').boundingBox();
+    expect(viewport && quin).toBeTruthy();
+    expect(quin!.x).toBeGreaterThanOrEqual(viewport!.x);
+    expect(quin!.x + quin!.width).toBeLessThanOrEqual(viewport!.x + viewport!.width + 1);
+  });
+});
