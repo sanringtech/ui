@@ -4,7 +4,34 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { writeRegistryFixture } from '../__tests__/registry-fixture.js';
 import { addCommand } from './add.js';
-import { doctorCommand } from './doctor.js';
+import { doctorCommand, meetsMinimumNodeVersion, MIN_NODE_VERSION } from './doctor.js';
+
+describe('meetsMinimumNodeVersion', () => {
+  it('requires Node.js 22.12.0 by default', () => {
+    expect(MIN_NODE_VERSION).toBe('22.12.0');
+  });
+
+  it.each([
+    ['v22.12.0', true],
+    ['v22.12.1', true],
+    ['v22.22.3', true],
+    ['v24.0.0', true],
+    ['v26.7.0', true],
+    ['22.12.0', true],
+    ['v22.11.0', false],
+    ['v22.11.9', false],
+    ['v22.0.0', false],
+    ['v20.19.0', false],
+    ['v18.20.4', false],
+  ])('%s → %s', (version, expected) => {
+    expect(meetsMinimumNodeVersion(version)).toBe(expected);
+  });
+
+  it('compares patch versions against a custom minimum', () => {
+    expect(meetsMinimumNodeVersion('v22.12.0', '22.12.1')).toBe(false);
+    expect(meetsMinimumNodeVersion('v22.12.1', '22.12.1')).toBe(true);
+  });
+});
 
 describe('doctorCommand (integration)', () => {
   let projectDir: string;

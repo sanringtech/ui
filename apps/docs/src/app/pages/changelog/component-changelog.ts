@@ -39,6 +39,24 @@ function isPatch(version: string): boolean {
  */
 export const cliVersionChangelog: readonly CliVersionEntry[] = [
   {
+    version: '0.36.0',
+    date: '2026-12-02',
+    changes: [
+      {
+        type: 'changed',
+        notable: true,
+        breaking: true,
+        text: '`@sanring/cli` now requires Node.js >= 22.12.0 (was >= 18), and `sanring doctor` checks the full version, so Node.js 22.11.x and older fail.',
+      },
+      {
+        type: 'changed',
+        notable: true,
+        breaking: true,
+        text: '`commander` upgraded from 12 to 15 (ESM-only, needs Node.js 22.12); commands now reject extra positional arguments they do not accept.',
+      },
+    ],
+  },
+  {
     version: '0.35.3',
     date: '2026-12-01',
     changes: [
