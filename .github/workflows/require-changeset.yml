@@ -16,7 +16,25 @@ jobs:
     name: Check for pending changeset
     runs-on: ubuntu-latest
     steps:
+      # The Changesets "Version Packages" PR (head branch changeset-release/*)
+      # consumes the pending changesets instead of adding one, so the checks
+      # below would always fail on it. Don't skip the job with a job-level
+      # `if:` — a skipped job can leave a required status check "pending".
+      # Instead, run the job, report success, and skip the remaining steps.
+      - name: Detect Changesets release PR
+        id: release-pr
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [[ "$HEAD_REF" == changeset-release/* ]]; then
+            echo "Head branch '$HEAD_REF' is the Changesets release PR: it consumes changesets rather than adding them. Skipping changeset checks."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout
+        if: steps.release-pr.outputs.skip != 'true'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
@@ -25,6 +43,7 @@ jobs:
       # can't see changes to it (it only diffs known workspace package dirs).
       # This catches registry-only edits that changeset status would miss.
       - name: Verify a changeset was added
+        if: steps.release-pr.outputs.skip != 'true'
         run: |
           if ! find .changeset -maxdepth 1 -name '*.md' ! -name 'README.md' | grep -q .; then
             echo "::error::This PR touches packages/cli/** or registry/**, but no changeset was found under .changeset/. Run 'pnpm changeset' (or 'pnpm changeset add --empty' if this change doesn't need a release)."
@@ -33,18 +52,22 @@ jobs:
           echo "Pending changeset found."
 
       - name: Setup pnpm
+        if: steps.release-pr.outputs.skip != 'true'
         uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
 
       - name: Setup Node.js
+        if: steps.release-pr.outputs.skip != 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: pnpm
 
       - name: Install dependencies
+        if: steps.release-pr.outputs.skip != 'true'
         run: pnpm install --frozen-lockfile
 
       # Catches the case where a changeset exists but doesn't actually cover
       # @sanring/cli for the packages/cli/** changes in this PR.
       - name: Verify the changeset covers what changed in packages/cli
+        if: steps.release-pr.outputs.skip != 'true'
         run: pnpm changeset status --since=origin/${{ github.base_ref }}

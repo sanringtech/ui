@@ -18,7 +18,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Majors (often runtime/breaking changes) arrive as their own PRs so they
+    # can be reviewed one at a time instead of bundled with everything else.
     groups:
       github-actions:
-        patterns:
-          - '*'
+        update-types:
+          - minor
+          - patch
