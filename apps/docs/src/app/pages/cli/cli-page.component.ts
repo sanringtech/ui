@@ -422,7 +422,7 @@ const INLINE_CODE_CLASS =
         </p>
         <ul class="mt-4 list-none space-y-2 p-0 text-sm text-[var(--docs-muted)]">
           <li>
-            <code [class]="inlineCodeClass">Node.js &gt;= 18</code>
+            <code [class]="inlineCodeClass">Node.js &gt;= 22.12.0</code>
           </li>
           <li>
             <code [class]="inlineCodeClass">Angular &gt;= 22</code>
