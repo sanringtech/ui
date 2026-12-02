@@ -18,7 +18,20 @@ import {
 import { collectPeerDeps, parseComponentRef } from './add.js';
 import { THEME_FILE_PATH } from './init.js';
 
-const MIN_NODE_MAJOR = 18;
+/** Minimum Node.js required by @sanring/cli (commander 15 needs >= 22.12.0). Keep in sync with `engines.node`. */
+export const MIN_NODE_VERSION = '22.12.0';
+
+/** True when `version` (e.g. `v22.12.0` or `22.11.1`) is at or above `minimum`, comparing major.minor.patch. */
+export function meetsMinimumNodeVersion(version: string, minimum: string = MIN_NODE_VERSION): boolean {
+  const parse = (v: string) =>
+    v.replace(/^v/, '').split(/[.+-]/).slice(0, 3).map((part) => parseInt(part, 10) || 0);
+  const actual = parse(version);
+  const required = parse(minimum);
+  for (let i = 0; i < 3; i++) {
+    if ((actual[i] ?? 0) !== required[i]) return (actual[i] ?? 0) > required[i];
+  }
+  return true;
+}
 
 export const doctorCommand = new Command('doctor')
   .description('Check your environment and project config for common issues')
@@ -44,11 +57,10 @@ export const doctorCommand = new Command('doctor')
     if (!options.json) console.log(pc.bold('System'));
 
     const nodeVersion = process.version;
-    const nodeMajor = parseInt(nodeVersion.slice(1).split('.')[0], 10);
-    if (nodeMajor >= MIN_NODE_MAJOR) {
+    if (meetsMinimumNodeVersion(nodeVersion)) {
       ok(`Node.js ${nodeVersion}`);
     } else {
-      fail(`Node.js ${nodeVersion}  — v${MIN_NODE_MAJOR}+ required`);
+      fail(`Node.js ${nodeVersion}  — v${MIN_NODE_VERSION}+ required`);
     }
 
     if (isAngularProject(cwd)) {

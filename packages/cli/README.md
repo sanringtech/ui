@@ -22,7 +22,7 @@ Then import the theme once in your global stylesheet:
 
 Angular CLI users can also run `ng add @sanring/cli`.
 
-Requires Node.js >= 18, Angular >= 22, and Tailwind CSS.
+Requires Node.js >= 22.12.0, Angular >= 22, and Tailwind CSS. (Angular 22 apps themselves already need the stricter Node.js range `^22.22.3 || ^24.15.0 || ^26.0.0`.)
 
 ## Commands
 
