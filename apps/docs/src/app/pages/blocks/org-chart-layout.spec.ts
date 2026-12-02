@@ -154,9 +154,17 @@ describe('fitOrgView', () => {
     expect(fit).toEqual({ zoom: 1, panX: 400, panY: 350 });
   });
 
-  it('centers with the clamped zoom when the chart needs less than the minimum', () => {
+  it('anchors to the top-left with the clamped zoom when the chart needs less than the minimum', () => {
     const fit = fitOrgView({ width: 124, height: 124 }, { width: 1000, height: 1000 }, limits);
-    expect(fit).toEqual({ zoom: 0.35, panX: (124 - 350) / 2, panY: (124 - 350) / 2 });
+    expect(fit).toEqual({ zoom: 0.35, panX: 12, panY: 12 });
+  });
+
+  it('anchors only the overflowing axis and centers the other', () => {
+    const fit = fitOrgView({ width: 300, height: 600 }, { width: 1600, height: 400 }, {
+      ...limits,
+      min: 0.75,
+    });
+    expect(fit).toEqual({ zoom: 0.75, panX: 12, panY: 150 });
   });
 
   it('declines to fit a viewport that has not been laid out yet', () => {

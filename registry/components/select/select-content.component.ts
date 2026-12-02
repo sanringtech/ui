@@ -134,7 +134,7 @@ export class SelectContentComponent {
     cn(
       OVERLAY_SURFACE_CLASS,
       'z-50 max-h-96 min-w-32 overflow-y-auto rounded-[var(--sanring-radius-sm)] p-1.5 outline-none',
-      this.matchTriggerWidth() ? 'w-full' : undefined,
+      this.matchTriggerWidth() ? 'w-full min-w-0' : undefined,
       'animate-popover-in',
       this.class(),
     ),

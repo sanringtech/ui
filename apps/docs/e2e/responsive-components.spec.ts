@@ -57,6 +57,55 @@ test.describe('responsive components (375x812)', () => {
     await expectNoHorizontalOverflow(page);
   });
 
+  test('calendar docs page has no horizontal overflow from long tab labels', async ({ page }) => {
+    await page.goto('/components/calendar');
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Sunday-first/ })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test('pagination: paginator wraps inside its preview and the page-size listbox stays on screen', async ({
+    page,
+  }) => {
+    await page.goto('/components/pagination');
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('sanring-paginator').first()).toBeVisible();
+
+    // The page itself may clip, so also check each paginator fits its own container.
+    const overflowing = await page.evaluate(() =>
+      [...document.querySelectorAll('sanring-paginator')].filter(
+        (el) =>
+          el.getBoundingClientRect().right > el.parentElement!.getBoundingClientRect().right + 0.5,
+      ).length,
+    );
+    expect(overflowing).toBe(0);
+
+    const trigger = page.getByRole('combobox', { name: /Rows per page/i }).first();
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await expectWithinViewport(page, '[role="listbox"]');
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test('announcement-banner: card stays inside its preview and dismiss works with a normal click', async ({
+    page,
+  }) => {
+    await page.goto('/blocks/announcement-banner');
+    const dismiss = page.getByRole('button', { name: 'Dismiss announcement' }).first();
+    await dismiss.scrollIntoViewIfNeeded();
+    await expectWithinViewport(page, '[data-testid="announcement-dismiss"]');
+
+    const frame = await page.getByTestId('announcement-preview-frame').boundingBox();
+    const card = await page.getByTestId('announcement-banner').first().boundingBox();
+    expect(card!.x).toBeGreaterThanOrEqual(frame!.x);
+    expect(card!.x + card!.width).toBeLessThanOrEqual(frame!.x + frame!.width + 0.5);
+
+    await dismiss.click();
+    await expect(page.getByTestId('announcement-banner')).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+  });
+
   test('dialog demo fits within the viewport', async ({ page }) => {
     await page.goto('/components/dialog');
     await page.getByRole('button', { name: 'Open dialog' }).first().click();

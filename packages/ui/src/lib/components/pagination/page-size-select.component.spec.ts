@@ -79,6 +79,19 @@ describe('PageSizeSelectComponent', () => {
     expect(trigger(fixture).textContent?.trim()).toBe('20');
   });
 
+  it('lets the listbox match the narrow trigger instead of a 128px minimum', () => {
+    const fixture = TestBed.createComponent(PageSizeSelectTestHost);
+    fixture.detectChanges();
+
+    trigger(fixture).click();
+    fixture.detectChanges();
+
+    const listbox = overlayContainer.getContainerElement().querySelector('[role="listbox"]')!;
+    expect(listbox.classList.contains('w-full')).toBe(true);
+    expect(listbox.classList.contains('min-w-0')).toBe(true);
+    expect(listbox.classList.contains('min-w-32')).toBe(false);
+  });
+
   it('has no axe-detectable a11y violations', async () => {
     const fixture = TestBed.createComponent(PageSizeSelectTestHost);
     fixture.detectChanges();

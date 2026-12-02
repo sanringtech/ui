@@ -36,7 +36,7 @@ export class TabsListComponent implements AfterContentInit {
     return cn(
       this.tabs.orientation() === 'vertical'
         ? 'inline-grid w-max items-stretch'
-        : 'inline-flex w-max items-center justify-center',
+        : 'inline-flex w-max max-w-full flex-wrap items-center justify-center',
       variant === 'default' &&
         'rounded-[var(--sanring-radius)] border border-[var(--sanring-border)] bg-[var(--sanring-surface-strong)] p-0.5 text-[var(--sanring-muted)] shadow-sm',
       variant === 'line' &&

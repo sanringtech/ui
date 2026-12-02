@@ -31,7 +31,9 @@ export class TabsComponent {
 
   protected readonly tabsClass = computed(() =>
     cn(
-      this.orientation() === 'vertical' ? 'grid gap-4 sm:grid-cols-[180px_1fr]' : 'grid gap-3',
+      this.orientation() === 'vertical'
+        ? 'grid gap-4 sm:grid-cols-[180px_1fr]'
+        : 'grid grid-cols-[minmax(0,1fr)] gap-3',
       this.class(),
     ),
   );

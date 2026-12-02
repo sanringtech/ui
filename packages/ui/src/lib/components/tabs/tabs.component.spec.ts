@@ -48,6 +48,22 @@ describe('TabsComponent', () => {
     expect(tabsRoot?.classList.contains('custom-class')).toBe(true);
   });
 
+  it('keeps a long horizontal tab list from widening its parent', () => {
+    const fixture = TestBed.createComponent(TabsTestHost);
+    fixture.detectChanges();
+
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    // minmax(0,1fr): the grid column can shrink below the tab list's max-content width,
+    // so neither the list nor the panels push the page wider than the viewport.
+    expect(nativeElement.querySelector('sanring-tabs')?.classList).toContain(
+      'grid-cols-[minmax(0,1fr)]',
+    );
+    // The list is capped at its container and wraps its triggers instead of overflowing.
+    const list = nativeElement.querySelector('sanring-tabs-list');
+    expect(list?.classList).toContain('max-w-full');
+    expect(list?.classList).toContain('flex-wrap');
+  });
+
   it('links tabs to their panels with aria attributes', async () => {
     const fixture = TestBed.createComponent(TabsTestHost);
     fixture.detectChanges();

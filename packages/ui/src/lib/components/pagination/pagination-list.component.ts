@@ -13,5 +13,5 @@ import { cn } from '../../utils';
 export class PaginationListComponent {
   readonly class = input<string | undefined>();
 
-  protected readonly listClass = computed(() => cn('flex items-center gap-1', this.class()));
+  protected readonly listClass = computed(() => cn('flex min-w-0 flex-wrap items-center justify-center gap-1', this.class()));
 }

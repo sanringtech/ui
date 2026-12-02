@@ -37,8 +37,8 @@ type PageToken = number | 'ellipsis-start' | 'ellipsis-end';
       <ng-content select="[sanringPaginatorPageSize]"></ng-content>
     </div>
 
-    <sanring-pagination [ariaLabel]="ariaLabel()" class="w-auto justify-end">
-      <sanring-pagination-list>
+    <sanring-pagination [ariaLabel]="ariaLabel()" class="w-auto min-w-0 justify-end">
+      <sanring-pagination-list class="justify-end">
         @if (showFirstLast()) {
           <button
             sanringPaginationNav

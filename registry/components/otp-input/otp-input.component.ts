@@ -310,7 +310,9 @@ export class OtpInputComponent
   onNativePointerDown(event: PointerEvent): void {
     if (this.isDisabled() || this.readOnly()) return;
     this.focused = true;
-    this.focusedIndex.set(this.slotIndexFromPoint(event.clientX, event.clientY));
+    this.focusedIndex.set(
+      this.clampToFirstEmpty(this.slotIndexFromPoint(event.clientX, event.clientY)),
+    );
     this.emitStateChanges();
   }
 
@@ -356,7 +358,7 @@ export class OtpInputComponent
     }
 
     if (chars.length === 1) {
-      const index = this.getActiveInputIndex();
+      const index = this.getInsertIndex();
       this.updateSlot(index, chars[0], true);
       this.focusSlot(Math.min(index + 1, this.slotCount() - 1));
       return;
@@ -408,8 +410,9 @@ export class OtpInputComponent
           if (!char) return;
 
           this.armSuppressNextInput();
-          this.updateSlot(index, char, true);
-          this.focusSlot(Math.min(index + 1, this.slotCount() - 1));
+          const insertIndex = this.getInsertIndex();
+          this.updateSlot(insertIndex, char, true);
+          this.focusSlot(Math.min(insertIndex + 1, this.slotCount() - 1));
         }
         break;
     }
@@ -423,7 +426,7 @@ export class OtpInputComponent
     if (!chars.length) return;
 
     event.preventDefault();
-    const index = this.getActiveInputIndex();
+    const index = this.getInsertIndex();
     this.applyCharacters(index, chars, true);
     this.pasted.emit({
       value: this.valueSignal(),
@@ -592,6 +595,18 @@ export class OtpInputComponent
     return nextIndex === -1 ? this.slotCount() - 1 : nextIndex;
   }
 
+  // 新字元只能寫進「第一個空格」或它之前的格子。游標若停在更後面（例如點在欄位
+  // 中間、或用方向鍵移過空格），逐字輸入會從中間開始填、前面留空，到最後一格後
+  // 又不斷覆蓋同一格，看起來就像掉字（例如 123456 變成 _ _ 1 2 3 6）。
+  private getInsertIndex(): number {
+    return this.clampToFirstEmpty(this.getActiveInputIndex());
+  }
+
+  private clampToFirstEmpty(index: number): number {
+    const firstEmptyIndex = this.findFirstEmptyIndex();
+    return firstEmptyIndex === -1 ? index : Math.min(index, firstEmptyIndex);
+  }
+
   private isCharacterKey(event: KeyboardEvent): boolean {
     return event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
   }
@@ -616,7 +631,7 @@ export class OtpInputComponent
   }
 
   private focusSlot(index: number, options?: FocusOptions): void {
-    const nextIndex = Math.min(Math.max(index, 0), this.slotCount() - 1);
+    const nextIndex = this.clampToFirstEmpty(Math.min(Math.max(index, 0), this.slotCount() - 1));
     this.focused = true;
     this.focusedIndex.set(nextIndex);
     this.emitStateChanges();
