@@ -287,7 +287,7 @@ describe('StepperComponent (completed / hasError rendering)', () => {
     const host = fixture.nativeElement as HTMLElement;
     const headers = host.querySelectorAll('sanring-step-header');
 
-    expect(headers[1].querySelector('svg[lucidecheck]')).not.toBeNull();
+    expect(headers[1].querySelector('svg[lucideCheck]')).not.toBeNull();
     expect(headers[1].querySelector('.bg-\\[var\\(--sanring-foreground\\)\\]')).not.toBeNull();
   });
 
@@ -298,7 +298,7 @@ describe('StepperComponent (completed / hasError rendering)', () => {
     const host = fixture.nativeElement as HTMLElement;
     const headers = host.querySelectorAll('sanring-step-header');
 
-    expect(headers[2].querySelector('svg[lucidecirclealert]')).not.toBeNull();
+    expect(headers[2].querySelector('svg[lucideCircleAlert]')).not.toBeNull();
     expect(headers[2].querySelector('.border-\\[var\\(--sanring-error-50\\)\\]')).not.toBeNull();
   });
 });
