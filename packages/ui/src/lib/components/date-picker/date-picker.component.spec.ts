@@ -94,7 +94,8 @@ describe('DatePickerComponent', () => {
     expect(picker.getAttribute('aria-label')).toBe('Billing period');
     expect(picker.getAttribute('aria-labelledby')).toBe('billing-period-label');
     expect(picker.className).toContain('custom-date-picker');
-    expect(grid.style.gridTemplateColumns).toBe('repeat(4, minmax(0, 1fr))');
+    // jsdom 31 會把無單位的 0 序列化成 0px，兩者等價
+    expect(grid.style.gridTemplateColumns).toMatch(/^repeat\(4, minmax\(0(px)?, 1fr\)\)$/);
     expect(cells.length).toBe(4);
     // aria-required lives on each gridcell, not the group host — "group" doesn't
     // support aria-required per axe-core's aria-allowed-attr rule, "gridcell" does.
