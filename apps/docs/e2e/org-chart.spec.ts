@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import axe from 'axe-core';
+import { gotoReady, nextRender } from './support/page-ready';
 
 async function expectNoAxeViolations(page: Page, selector: string) {
   await page.addScriptTag({ content: axe.source });
@@ -32,33 +33,32 @@ async function expectNoAxeViolations(page: Page, selector: string) {
 
 test.describe('org-chart block', () => {
   test('renders chart cards, pans/zooms, and syncs tree selection', async ({ page }) => {
-    await page.goto('/blocks/org-chart');
-
     // The first preview has the tree directory; the second is canvas-only (showTree=false).
     const previews = page.getByRole('group', { name: 'Preview' });
     const preview = previews.first();
-    await expect(preview.getByRole('button', { name: /Ada Lin/i }).first()).toBeVisible({
-      timeout: 30_000,
-    });
-
-    const fit = preview.getByRole('button', { name: 'Fit' });
-    await expect(fit).toBeVisible();
-    await fit.click();
-
-    // Zoom is applied on the next change detection (and the initial fit runs in a rAF), so poll
-    // instead of reading the box right after a click.
     const card = preview.locator('[data-org-card="quin"]');
+
+    // Wait for an actual chart card, not just "Ada Lin": on desktop the directory tree renders a
+    // button with that name from the people data before the ELK worker has produced a layout,
+    // and the Fit/+/− toolbar is already shown over the loading skeleton.
+    await gotoReady(page, '/blocks/org-chart', card);
+
+    // A user Fit wins over the component's pending initial fit, so after it (and the render it
+    // schedules) zoom no longer changes on its own.
+    await preview.getByRole('button', { name: 'Fit' }).click();
+    await nextRender(page);
+
+    const zoomLabel = preview.locator('sanring-org-chart').getByText(/^\s*\d+%\s*$/);
+    const zoomPercent = async () => Number((await zoomLabel.textContent())?.replace(/\D/g, ''));
     const cardWidth = async () => (await card.boundingBox())?.width ?? 0;
-    let before = 0;
-    await expect
-      .poll(async () => {
-        const previous = before;
-        before = await cardWidth();
-        return before > 0 && before === previous;
-      })
-      .toBe(true);
+    const fittedZoom = await zoomPercent();
+    const fittedWidth = await cardWidth();
+    expect(fittedZoom).toBeGreaterThan(0);
+    expect(fittedWidth).toBeGreaterThan(0);
+
     await preview.getByRole('button', { name: '+' }).click();
-    await expect.poll(cardWidth).toBeGreaterThan(before);
+    await expect.poll(zoomPercent).toBeGreaterThan(fittedZoom);
+    await expect.poll(cardWidth).toBeGreaterThan(fittedWidth);
 
     // The directory is hidden below the `sm` breakpoint (640px) by design.
     if ((page.viewportSize()?.width ?? 0) >= 640) {
