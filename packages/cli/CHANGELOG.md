@@ -1,5 +1,15 @@
 # @sanring/cli
 
+## 0.36.1
+
+### Patch Changes
+
+- f3d5735: announcement-banner: cards are now sized against their containing block (`100%` instead of `100vw`) and long text wraps, so the card, Details link and dismiss button stay fully on screen at narrow widths.
+- 78d9529: org-chart: Fit no longer zooms below 75% (cards stay readable on narrow canvases); an oversized chart is anchored to its top-left, and cards outside the viewport can be scrolled or keyboard-focused into view and clicked.
+- bf6e80b: otp-input: typing a code one key at a time no longer drops digits when the field is clicked in the middle; the cursor and new characters now stay at or before the first empty slot.
+- 559587b: pagination: the page list now wraps on narrow screens instead of overflowing its container, and select content with `matchTriggerWidth` now really matches a narrow trigger (no `min-w-32` floor) so the page-size listbox stays within the viewport.
+- 5852b20: tabs: a horizontal tab list with long labels now wraps inside its container instead of widening the page on narrow screens, and the tabs grid column can shrink so panel content (such as code blocks) stays within its own container.
+
 ## 0.36.0
 
 ### Minor Changes
