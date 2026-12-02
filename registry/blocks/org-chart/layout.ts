@@ -217,3 +217,36 @@ function sanitizeEdges(
   }
   return { kept, dropped };
 }
+
+export interface OrgViewTransform {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
+/**
+ * Zoom/pan that fits a `content`-sized chart inside a `viewport`, or `null` when
+ * the viewport has no usable size yet (e.g. not laid out, or inside a hidden
+ * tab). Without that guard the scale goes negative, clamps to the minimum zoom,
+ * and the centering offset pushes the cards off-screen.
+ */
+export function fitOrgView(
+  viewport: { width: number; height: number },
+  content: { width: number; height: number },
+  limits: { min: number; max: number; padding: number },
+): OrgViewTransform | null {
+  const { min, max, padding } = limits;
+  if (content.width <= 0 || content.height <= 0) return null;
+  if (viewport.width <= padding || viewport.height <= padding) return null;
+  const scale = Math.min(
+    (viewport.width - padding) / content.width,
+    (viewport.height - padding) / content.height,
+    1,
+  );
+  const zoom = Math.min(max, Math.max(min, scale));
+  return {
+    zoom,
+    panX: (viewport.width - content.width * zoom) / 2,
+    panY: (viewport.height - content.height * zoom) / 2,
+  };
+}

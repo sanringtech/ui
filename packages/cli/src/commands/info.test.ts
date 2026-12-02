@@ -20,6 +20,14 @@ describe('infoCommand (integration)', () => {
     projectDir = mkdtempSync(join(tmpdir(), 'sanring-cli-info-project-'));
     registryDir = mkdtempSync(join(tmpdir(), 'sanring-cli-info-registry-'));
     writeFileSync(join(projectDir, 'angular.json'), '{}', 'utf-8');
+    // The fixture's utils declares a clsx peer; with it already a project
+    // dependency, `add widget` skips the real `npm install` it would
+    // otherwise spawn (network-bound, routinely > the 5s test timeout).
+    writeFileSync(
+      join(projectDir, 'package.json'),
+      JSON.stringify({ dependencies: { clsx: '^2.0.0' } }),
+      'utf-8',
+    );
     writeRegistryFixture(registryDir, {
       utils: 'export function cn() {}\n',
       utilsPeerDependencies: { clsx: '^2.0.0' },

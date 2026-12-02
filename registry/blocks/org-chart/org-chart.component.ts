@@ -21,6 +21,7 @@ import { SkeletonDirective } from '../skeleton';
 import { SANRING_TREE_IMPORTS } from '../tree';
 import {
   createOrgLayoutEngine,
+  fitOrgView,
   layoutOrg,
   orgEdgePath,
   type OrgEdge,
@@ -240,7 +241,9 @@ export class OrgChartComponent {
   private dragPointerId: number | null = null;
   private lastPointerX = 0;
   private lastPointerY = 0;
+  /** Set once any fit (initial or user-initiated) has actually been applied. */
   private didInitialFit = false;
+  private initialFitObserver?: ResizeObserver;
   private focusAfterSelect = false;
 
   protected readonly layout = resource({
@@ -286,17 +289,35 @@ export class OrgChartComponent {
   protected readonly treeRoots = computed(() => this.buildTree());
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.engine?.terminateWorker?.());
+    inject(DestroyRef).onDestroy(() => {
+      this.engine?.terminateWorker?.();
+      this.initialFitObserver?.disconnect();
+    });
 
+    // Initial fit. ResizeObserver reports the viewport's size once it has been
+    // laid out (immediately if it already has one), and again whenever it
+    // changes — so a chart that first renders into a zero-size viewport (hidden
+    // tab, collapsed panel) still gets fitted once it becomes measurable.
+    // `fitToView()` sets `didInitialFit` only when it actually applies, and a
+    // user-initiated Fit counts, so a late callback never overrides the user.
     effect(() => {
       const chart = this.chart();
-      const vp = this.viewport();
+      const vp = this.viewport()?.nativeElement;
+      this.initialFitObserver?.disconnect();
+      this.initialFitObserver = undefined;
       if (!chart || !vp || this.didInitialFit) return;
-      requestAnimationFrame(() => {
-        if (this.didInitialFit) return;
-        this.fitToView();
-        this.didInitialFit = true;
+      if (typeof ResizeObserver === 'undefined') {
+        requestAnimationFrame(() => {
+          if (!this.didInitialFit) this.fitToView();
+        });
+        return;
+      }
+      const observer = new ResizeObserver(() => {
+        if (!this.didInitialFit) this.fitToView();
+        if (this.didInitialFit) observer.disconnect();
       });
+      observer.observe(vp);
+      this.initialFitObserver = observer;
     });
 
     effect(() => {
@@ -321,19 +342,24 @@ export class OrgChartComponent {
     this.zoom.set(clampZoom(this.zoom() * factor));
   }
 
+  /**
+   * Fits the whole chart in the viewport. No-op while the layout is still
+   * computing or the viewport has no usable size yet.
+   */
   fitToView(): void {
     const chart = this.chart();
     const el = this.viewport()?.nativeElement;
-    if (!chart || !el || chart.width <= 0 || chart.height <= 0) return;
-    const pad = 24;
-    const scale = Math.min(
-      (el.clientWidth - pad) / chart.width,
-      (el.clientHeight - pad) / chart.height,
-      1,
-    );
-    this.zoom.set(clampZoom(scale));
-    this.panX.set((el.clientWidth - chart.width * scale) / 2);
-    this.panY.set((el.clientHeight - chart.height * scale) / 2);
+    if (!chart || !el) return;
+    const fit = fitOrgView({ width: el.clientWidth, height: el.clientHeight }, chart, {
+      min: MIN_ZOOM,
+      max: MAX_ZOOM,
+      padding: 24,
+    });
+    if (!fit) return;
+    this.zoom.set(fit.zoom);
+    this.panX.set(fit.panX);
+    this.panY.set(fit.panY);
+    this.didInitialFit = true;
   }
 
   scrollToNode(id: string): void {
@@ -459,6 +485,9 @@ export class OrgChartComponent {
   }
 }
 
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 2.5;
+
 function clampZoom(value: number): number {
-  return Math.min(2.5, Math.max(0.35, value));
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 }

@@ -2,6 +2,7 @@
 // the CLI tarball. Uses elk's bundled build: same engine, no worker.
 import ELK from 'elkjs/lib/elk.bundled.js';
 import {
+  fitOrgView,
   layoutOrg,
   orgEdgePath,
   type OrgEdge,
@@ -137,6 +138,36 @@ describe('layoutOrg edge sanitising', () => {
     const result = await layoutOrg(engine, [], [], size);
     expect(result.nodes).toEqual([]);
     expect(result.edges).toEqual([]);
+  });
+});
+
+describe('fitOrgView', () => {
+  const limits = { min: 0.35, max: 2.5, padding: 24 };
+
+  it('scales down and centers a chart larger than the viewport', () => {
+    const fit = fitOrgView({ width: 524, height: 424 }, { width: 1000, height: 400 }, limits);
+    expect(fit).toEqual({ zoom: 0.5, panX: 12, panY: 112 });
+  });
+
+  it('never zooms past 100% when fitting', () => {
+    const fit = fitOrgView({ width: 1000, height: 800 }, { width: 200, height: 100 }, limits);
+    expect(fit).toEqual({ zoom: 1, panX: 400, panY: 350 });
+  });
+
+  it('centers with the clamped zoom when the chart needs less than the minimum', () => {
+    const fit = fitOrgView({ width: 124, height: 124 }, { width: 1000, height: 1000 }, limits);
+    expect(fit).toEqual({ zoom: 0.35, panX: (124 - 350) / 2, panY: (124 - 350) / 2 });
+  });
+
+  it('declines to fit a viewport that has not been laid out yet', () => {
+    const chart = { width: 1000, height: 400 };
+    expect(fitOrgView({ width: 0, height: 0 }, chart, limits)).toBeNull();
+    expect(fitOrgView({ width: 800, height: 24 }, chart, limits)).toBeNull();
+    expect(fitOrgView({ width: 10, height: 600 }, chart, limits)).toBeNull();
+  });
+
+  it('declines to fit an empty chart', () => {
+    expect(fitOrgView({ width: 800, height: 600 }, { width: 0, height: 0 }, limits)).toBeNull();
   });
 });
 
