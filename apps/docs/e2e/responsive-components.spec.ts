@@ -57,6 +57,13 @@ test.describe('responsive components (375x812)', () => {
     await expectNoHorizontalOverflow(page);
   });
 
+  test('calendar docs page has no horizontal overflow from long tab labels', async ({ page }) => {
+    await page.goto('/components/calendar');
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.getByRole('tab', { name: /Sunday-first/ })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
+
   test('dialog demo fits within the viewport', async ({ page }) => {
     await page.goto('/components/dialog');
     await page.getByRole('button', { name: 'Open dialog' }).first().click();
