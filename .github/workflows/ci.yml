@@ -162,3 +162,58 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  dependency-audit:
+    name: 套件已知漏洞（critical／high 擋下）
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 不帶參數：版本照根目錄 package.json 的 packageManager（pnpm@10.33.0）
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # pnpm audit 只讀 pnpm-lock.yaml，不需要先 install
+      - name: npm 漏洞檢查（豁免清單：docs/security/dependency-exemptions.yml）
+        run: python3 scripts/ci/check-dependency-audits.py
+
+  secrets:
+    name: 機密外洩掃描（整個 git 歷史）
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: gitleaks
+        run: >-
+          docker run --rm -v "$PWD":/repo:ro
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*'
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --no-banner
+
+  sast:
+    name: 靜態分析（Semgrep）
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 排除測試（*.spec.ts／*.test.ts、e2e、__tests__）與產生／暫存的 registry 副本。
+      # 只擋 WARNING 以上；INFO 只顯示。
+      - name: semgrep
+        run: >-
+          docker run --rm -v "$PWD":/src:ro -w /src
+          semgrep/semgrep:1.179.0@sha256:93963d9295a366f59e4850127b1550400ee7b388f04fe144e4a1f6325d96e01b
+          semgrep scan --metrics=off
+          --config p/typescript --config p/javascript
+          --exclude '*.spec.ts' --exclude '*.test.ts' --exclude e2e --exclude __tests__ --exclude tests
+          --exclude packages/cli/registry --exclude apps/docs/src/registry-stage --exclude dist
+          --severity WARNING --severity ERROR --error
