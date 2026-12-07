@@ -43,6 +43,7 @@ export type DocsComponentId =
   | 'command'
   | 'combobox'
   | 'context-menu'
+  | 'date-field'
   | 'date-picker'
   | 'dialog'
   | 'divider'
@@ -289,6 +290,13 @@ export const docsComponentItems: DocsComponentNavItem[] = [
     labelKey: 'component.contextMenu',
     descriptionKey: 'contextMenu.description',
     path: '/components/context-menu',
+    active: true,
+  },
+  {
+    id: 'date-field',
+    labelKey: 'component.dateField',
+    descriptionKey: 'dateField.description',
+    path: '/components/date-field',
     active: true,
   },
   {

@@ -60,6 +60,7 @@ export const commonTranslations = {
   'component.command': 'Command',
   'component.combobox': 'Combobox',
   'component.contextMenu': 'Context Menu',
+  'component.dateField': 'Date Field',
   'component.datePicker': 'Date Picker',
   'component.dialog': 'Dialog',
   'component.divider': 'Divider',

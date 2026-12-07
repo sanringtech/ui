@@ -15,6 +15,7 @@ import { colorPickerTranslations } from './color-picker';
 import { comboboxTranslations } from './combobox';
 import { commandTranslations } from './command';
 import { contextMenuTranslations } from './context-menu';
+import { dateFieldTranslations } from './date-field';
 import { datePickerTranslations } from './date-picker';
 import { dialogTranslations } from './dialog';
 import { dividerTranslations } from './divider';
@@ -73,6 +74,7 @@ export const componentTranslations = {
   ...comboboxTranslations,
   ...commandTranslations,
   ...contextMenuTranslations,
+  ...dateFieldTranslations,
   ...datePickerTranslations,
   ...dialogTranslations,
   ...dividerTranslations,
