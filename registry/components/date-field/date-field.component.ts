@@ -217,6 +217,12 @@ export class DateFieldComponent extends SanringCvaBase<DateFieldValue> implement
   readonly disabledDates = input<DisabledInput | undefined>(undefined);
   readonly readonly = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
+  /**
+   * Error state decided by the consuming form (e.g. a server-side or cross-field error such as
+   * "end date before start date"). Shows the error outline and `aria-invalid` without needing a
+   * touched/invalid form control; the visible message stays the form's job.
+   */
+  readonly invalid = input(false, { transform: booleanAttribute });
   /** Calendar locale; falls back to the CALENDAR_LOCALE provider, then to zh-Hant-TW. */
   readonly locale = input<CalendarLocale | undefined>(undefined);
   /** Overrides the locale's first day of the week (0 = Sunday … 6 = Saturday). */
@@ -275,7 +281,7 @@ export class DateFieldComponent extends SanringCvaBase<DateFieldValue> implement
 
   protected readonly isInvalid = computed(() => {
     this._stateVersion();
-    return this.valueError() !== null || this.errorState;
+    return this.invalid() || this.valueError() !== null || this.errorState;
   });
 
   protected readonly resolvedLocale = computed<CalendarLocale>(() => {

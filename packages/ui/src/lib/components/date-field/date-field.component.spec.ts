@@ -23,6 +23,7 @@ const TODAY = new Date(2026, 1, 15); // Sun 15 Feb 2026
       [max]="max()"
       [disabledDates]="disabledDates()"
       [readonly]="readonly()"
+      [invalid]="invalid()"
       [format]="format()"
       (parseErrorChange)="errors.push($event)"
       (selectedDateChange)="changes.push($event)"
@@ -38,6 +39,7 @@ class DateFieldHost {
   readonly max = signal<Date | null>(new Date(2026, 2, 20));
   readonly disabledDates = signal<DisabledInput | undefined>(undefined);
   readonly readonly = signal(false);
+  readonly invalid = signal(false);
   readonly format = signal('yyyy/MM/dd');
   readonly errors: (DateFieldParseError | null)[] = [];
   readonly changes: (Date | null)[] = [];
@@ -119,6 +121,16 @@ describe('DateFieldComponent', () => {
       expect(trigger().getAttribute('aria-label')).toBe('選擇日期');
       expect(trigger().getAttribute('aria-expanded')).toBe('false');
       expect(trigger().getAttribute('aria-controls')).toBeNull();
+    });
+
+    it('shows the error state when the consuming form marks it invalid (no parse error needed)', async () => {
+      expect(input().getAttribute('aria-invalid')).toBeNull();
+      host.invalid.set(true);
+      await settle();
+      expect(input().getAttribute('aria-invalid')).toBe('true');
+      host.invalid.set(false);
+      await settle();
+      expect(input().getAttribute('aria-invalid')).toBeNull();
     });
 
     it('has no axe violations closed', async () => {
