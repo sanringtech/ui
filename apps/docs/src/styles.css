@@ -328,6 +328,11 @@
     --sanring-error-80: #5c2e2e;
     --sanring-error-90: #2e1717;
 
+    /* 與 registry/shared/theme.css 一致的主色別名（calendar／date-picker 選取格、checkbox 等用到），
+       原本 docs 漏定義，選取的日期在 docs 頁面上沒有底色 */
+    --sanring-primary: var(--sanring-primary-50);
+    --sanring-primary-fg: var(--sanring-neutral-90);
+
     --docs-bg: var(--sanring-neutral-90);
     --docs-panel: #182021;
     --docs-surface: #232a2b;

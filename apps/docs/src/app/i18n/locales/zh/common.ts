@@ -60,6 +60,7 @@ export const commonTranslations = {
   'component.command': 'Command',
   'component.combobox': 'Combobox',
   'component.contextMenu': '右鍵選單',
+  'component.dateField': '日期輸入框',
   'component.datePicker': '日期選擇器',
   'component.dialog': '對話框',
   'component.divider': '分隔線',

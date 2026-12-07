@@ -8,7 +8,11 @@ import {
   forwardRef,
   inject,
   input,
+  isDevMode,
   output,
+  signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { _IdGenerator } from '@angular/cdk/a11y';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -18,6 +22,7 @@ import {
   CalendarLocale,
   DateRange,
   DisabledInput,
+  Granularity,
   GranularityCell,
   GranularityGridDirective,
   GranularityPickerEngine,
@@ -25,6 +30,7 @@ import {
   QuarterStartMonth,
   RangePeriodCountLimit,
 } from '@sanring/date-picker-core';
+import { CalendarComponent } from '../calendar/calendar.component';
 import { CalendarHeaderComponent } from '../calendar/calendar-header.component';
 import { cn } from '../../utils';
 import { FieldType, SANRING_FIELD_CONTROL } from '../field/field.type';
@@ -53,7 +59,7 @@ function quarterIndexOf(date: Date, quarterStartMonth: QuarterStartMonth): numbe
   selector: 'sanring-date-picker',
   standalone: true,
   exportAs: 'sanringDatePicker',
-  imports: [CalendarHeaderComponent, DatePickerCellDirective],
+  imports: [CalendarComponent, CalendarHeaderComponent, DatePickerCellDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   hostDirectives: [GranularityGridDirective],
   providers: [
@@ -74,7 +80,9 @@ function quarterIndexOf(date: Date, quarterStartMonth: QuarterStartMonth): numbe
     },
   ],
   host: {
-    '[attr.tabindex]': 'isDisabled() ? "-1" : "0"',
+    // Day mode: the inner sanring-calendar owns the single tab stop, so the host
+    // must not be a second one (no tabindex at all → not focusable).
+    '[attr.tabindex]': 'isDayMode() ? null : isDisabled() ? "-1" : "0"',
     // role="group": a bare div (role="generic") doesn't support aria-invalid/
     // aria-describedby, so this still needs a real role — "group" is a plain,
     // unopinionated container that both attributes are valid on (verified
@@ -101,40 +109,64 @@ function quarterIndexOf(date: Date, quarterStartMonth: QuarterStartMonth): numbe
     '(blur)': 'onBlur()',
   },
   template: `
-    <sanring-calendar-header
-      [label]="headerLabel()"
-      [prevMonthLabel]="prevYearLabel()"
-      [nextMonthLabel]="nextYearLabel()"
-      (prev)="navigateYear(-1)"
-      (next)="navigateYear(1)"
-    />
+    @if (isDayMode()) {
+      <!-- granularity="day": render the day grid (sanring-calendar + CalendarEngine).
+           The calendar's keydown listener stops arrow/Enter/Page keys from also reaching this
+           host's GranularityGridDirective listener (which would move the hidden
+           period grid's focus); Escape and Tab still bubble so an enclosing
+           popover/dialog can close or move focus. -->
+      <sanring-calendar
+        [locale]="locale()"
+        [size]="size()"
+        [mode]="dayCalendarMode()"
+        [disabled]="effectiveDisabled()"
+        [min]="min()"
+        [max]="max()"
+        [allowDeselect]="allowDeselect()"
+        [required]="required()"
+        [ariaDescribedBy]="computedAriaDescribedBy()"
+        (selectedDateChange)="onDayDateChange($event)"
+        (selectedRangeChange)="onDayRangeChange($event)"
+        (keydown)="onDayKeydown($event)"
+        (focusin)="onFocus()"
+        (focusout)="onDayFocusOut($event)"
+      />
+    } @else {
+      <sanring-calendar-header
+        [label]="headerLabel()"
+        [prevMonthLabel]="prevYearLabel()"
+        [nextMonthLabel]="nextYearLabel()"
+        (prev)="navigateYear(-1)"
+        (next)="navigateYear(1)"
+      />
 
-    <div
-      class="grid gap-1"
-      role="grid"
-      [style.grid-template-columns]="'repeat(' + resolvedGridColumns() + ', minmax(0, 1fr))'"
-      [attr.aria-label]="headerLabel()"
-    >
-      @for (row of gridRows(); track $index) {
-        <!-- display:contents keeps this row grouping invisible to CSS Grid layout
+      <div
+        class="grid gap-1"
+        role="grid"
+        [style.grid-template-columns]="'repeat(' + resolvedGridColumns() + ', minmax(0, 1fr))'"
+        [attr.aria-label]="headerLabel()"
+      >
+        @for (row of gridRows(); track $index) {
+          <!-- display:contents keeps this row grouping invisible to CSS Grid layout
              (cells still line up in the parent's grid tracks) while satisfying
              the ARIA grid pattern's requirement that gridcells sit inside a row. -->
-        <div role="row" class="contents">
-          @for (cell of row; track cell.date.getTime()) {
-            <button
-              type="button"
-              role="gridcell"
-              sanringDatePickerCell
-              [cell]="cell"
-              [size]="size()"
-              [label]="cellLabel(cell)"
-            >
-              {{ cellLabel(cell) }}
-            </button>
-          }
-        </div>
-      }
-    </div>
+          <div role="row" class="contents">
+            @for (cell of row; track cell.date.getTime()) {
+              <button
+                type="button"
+                role="gridcell"
+                sanringDatePickerCell
+                [cell]="cell"
+                [size]="size()"
+                [label]="cellLabel(cell)"
+              >
+                {{ cellLabel(cell) }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
   `,
 })
 export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
@@ -147,7 +179,16 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
   readonly id = input(inject(_IdGenerator).getId('sanring-date-picker-', true));
   readonly size = input<DatePickerSize>('md');
   readonly locale = input<CalendarLocale | undefined>(undefined);
-  readonly granularity = input<PickerGranularity>('month');
+  /**
+   * 'day' renders a day grid (sanring-calendar / CalendarEngine) in single or
+   * range mode; 'month' | 'quarter' | 'year' use GranularityPickerEngine as before.
+   * Day mode does not support mode="multi" (falls back to single, with a dev-mode warning).
+   */
+  readonly granularity = input<Granularity>('month');
+  /** Day granularity only: inclusive earliest selectable day. */
+  readonly min = input<Date | null | undefined>(undefined);
+  /** Day granularity only: inclusive latest selectable day. */
+  readonly max = input<Date | null | undefined>(undefined);
   readonly mode = input<'single' | 'range' | 'multi'>('single');
   readonly quarterLabels = input<readonly [string, string, string, string]>([
     'Q1',
@@ -187,8 +228,26 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
     () => this.injectedQuarterStartsOn ?? (0 as QuarterStartMonth),
   );
 
+  readonly isDayMode = computed(() => this.granularity() === 'day');
+
+  /** The period granularity actually fed to GranularityPickerEngine (idle in day mode). */
+  private readonly periodGranularity = computed<PickerGranularity>(() => {
+    const granularity = this.granularity();
+    return granularity === 'day' ? 'month' : granularity;
+  });
+
+  protected readonly dayCalendarMode = computed<'single' | 'range'>(() =>
+    this.mode() === 'range' ? 'range' : 'single',
+  );
+
+  private readonly dayCalendar = viewChild(CalendarComponent);
+  // Value written through writeValue() while in day mode (pushed into the inner
+  // calendar once it exists) vs. the value the inner calendar last reported.
+  private readonly writtenDayValue = signal<DatePickerValue>(null);
+  private readonly dayValue = signal<DatePickerValue>(null);
+
   protected readonly resolvedGridColumns = computed(
-    () => this.gridColumns() ?? DEFAULT_GRID_COLUMNS[this.granularity()],
+    () => this.gridColumns() ?? DEFAULT_GRID_COLUMNS[this.periodGranularity()],
   );
 
   // Chunked into ARIA "row" groups (see template) — engine.granularityGrids()
@@ -210,7 +269,7 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
   // values continue to flow to date-picker-core unchanged. Whole-control disabled deliberately
   // does not become an "all dates" matcher: date-picker-core removes selections that newly
   // violate a matcher, whereas disabling a form control must preserve its value.
-  private readonly effectiveDisabled = computed<DisabledInput | undefined>(() => {
+  protected readonly effectiveDisabled = computed<DisabledInput | undefined>(() => {
     const disabled = this.disabled();
     return typeof disabled === 'boolean' ? undefined : disabled;
   });
@@ -220,6 +279,7 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
   );
 
   get fieldValue(): DatePickerValue {
+    if (this.isDayMode()) return this.dayValue();
     switch (this.mode()) {
       case 'range':
         return this.engine.selectedRange();
@@ -231,6 +291,10 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
   }
 
   get fieldEmpty(): boolean {
+    if (this.isDayMode()) {
+      const value = this.dayValue();
+      return value === null || (!(value instanceof Date) && 'start' in value && !value.start);
+    }
     switch (this.mode()) {
       case 'range':
         return this.engine.selectedRange().start === null;
@@ -251,7 +315,20 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
 
   constructor() {
     super();
-    effect(() => this.engine.setSelectionGranularity(this.granularity()));
+    effect(() => this.engine.setSelectionGranularity(this.periodGranularity()));
+    effect(() => {
+      if (isDevMode() && this.isDayMode() && this.mode() === 'multi') {
+        console.warn(
+          '[sanring-date-picker] granularity="day" does not support mode="multi"; falling back to single.',
+        );
+      }
+    });
+    effect(() => {
+      const calendar = this.dayCalendar();
+      const value = this.writtenDayValue();
+      // Date[] (multi) has no day-mode meaning — day mode is single/range only.
+      if (calendar) untracked(() => calendar.writeValue(Array.isArray(value) ? null : value));
+    });
     effect(() => this.engine.setSelectionMode(this.mode()));
     effect(() => this.engine.setYearsToDisplay(this.yearsToDisplay()));
     effect(() => this.engine.setGridColumns(this.resolvedGridColumns()));
@@ -260,6 +337,7 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
     effect(() => this.engine.setRangePeriodCountLimit(this.rangePeriodCountLimit()));
     effect(() => {
       const date = this.engine.selectedDate();
+      if (untracked(this.isDayMode)) return;
       this.selectedDateChange.emit(date);
       if (this.mode() === 'single') {
         this.onChange(date);
@@ -268,6 +346,7 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
     });
     effect(() => {
       const range = this.engine.selectedRange();
+      if (untracked(this.isDayMode)) return;
       this.selectedRangeChange.emit(range);
       if (this.mode() === 'range') {
         this.onChange(range);
@@ -276,6 +355,7 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
     });
     effect(() => {
       const dates = this.engine.selectedDates();
+      if (untracked(this.isDayMode)) return;
       this.selectedDatesChange.emit(dates);
       if (this.mode() === 'multi') {
         this.onChange(dates);
@@ -287,11 +367,40 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
   readonly isDraftActive = computed(() => this.engine.isDraftActive());
 
   clear(): void {
-    this.engine.clearSelection();
+    if (this.isDayMode()) this.dayCalendar()?.clear();
+    else this.engine.clearSelection();
   }
 
   abortRangeDraft(): void {
-    this.engine.abortRangeDraft();
+    if (this.isDayMode()) this.dayCalendar()?.abortRangeDraft();
+    else this.engine.abortRangeDraft();
+  }
+
+  protected onDayDateChange(date: Date | null): void {
+    if (this.dayCalendarMode() !== 'single') return;
+    this.dayValue.set(date);
+    this.selectedDateChange.emit(date);
+    this.onChange(date);
+    this.emitStateChanges();
+  }
+
+  protected onDayRangeChange(range: DateRange): void {
+    if (this.dayCalendarMode() !== 'range') return;
+    this.dayValue.set(range);
+    this.selectedRangeChange.emit(range);
+    this.onChange(range);
+    this.emitStateChanges();
+  }
+
+  protected onDayKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' || event.key === 'Tab') return;
+    event.stopPropagation();
+  }
+
+  protected onDayFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && this.elementRef.nativeElement.contains(next)) return;
+    this.onBlur();
   }
 
   removeDate(date: Date): void {
@@ -308,7 +417,7 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
   }
 
   protected cellLabel(cell: GranularityCell): string {
-    switch (this.granularity()) {
+    switch (this.periodGranularity()) {
       case 'month': {
         const locale = this.resolvedLocale();
         return locale ? locale.monthLabels[cell.date.getMonth()] : `${cell.date.getMonth() + 1}`;
@@ -329,10 +438,17 @@ export class DatePickerComponent extends SanringCvaBase<DatePickerValue> {
   }
 
   focus(options?: FocusOptions): void {
-    this.elementRef.nativeElement.focus(options);
+    const calendar = this.isDayMode() ? this.dayCalendar() : undefined;
+    if (calendar) calendar.focus(options);
+    else this.elementRef.nativeElement.focus(options);
   }
 
   override writeValue(value: DatePickerValue): void {
+    if (this.isDayMode()) {
+      this.dayValue.set(value ?? null);
+      this.writtenDayValue.set(value ?? null);
+      return;
+    }
     switch (this.mode()) {
       case 'range':
         if (value && typeof value === 'object' && 'start' in value) {
