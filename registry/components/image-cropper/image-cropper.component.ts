@@ -210,7 +210,7 @@ export function detectSupportedFormats(): ReadonlySet<ImageCropperFormat> {
     </div>
     } @else {
     <div
-      class="relative inline-block max-w-full touch-none select-none overflow-hidden rounded-[var(--sanring-radius)] border border-[var(--sanring-border)] bg-[length:16px_16px] bg-[repeating-conic-gradient(#e5e5e5_0_25%,#fff_0_50%)] align-top"
+      class="relative mx-auto block w-fit max-w-full touch-none select-none overflow-hidden rounded-[var(--sanring-radius)] border border-[var(--sanring-border)] bg-[length:16px_16px] bg-[repeating-conic-gradient(#e5e5e5_0_25%,#fff_0_50%)]"
       [class.opacity-60]="isDisabled()"
     >
       @if (imageUrl(); as url) {
@@ -394,7 +394,7 @@ export class ImageCropperComponent {
   );
   protected readonly stageClass = computed(() =>
     cn(
-      'relative block aspect-square w-[min(100%,var(--sanring-image-cropper-stage-size,20rem))] touch-none select-none overflow-hidden',
+      'relative mx-auto block aspect-square w-[min(100%,var(--sanring-image-cropper-stage-size,20rem))] touch-none select-none overflow-hidden',
       'rounded-[var(--sanring-radius)] border border-[var(--sanring-border)] bg-neutral-900 outline-none',
       SELECTION_CONTROL_FOCUS_CLASS,
       this.isDisabled() ? 'cursor-not-allowed opacity-60' : this.dragging() ? 'cursor-grabbing' : 'cursor-grab',

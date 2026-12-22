@@ -90,6 +90,27 @@ describe('ImageCropperComponent', () => {
     expect(host.classList).toContain('custom-class');
   });
 
+  it('centers the box-mode stage horizontally as a shrink-wrapped block', () => {
+    const fixture = TestBed.createComponent(ImageCropperTestHost);
+    loadImage(fixture);
+    const stage = fixture.nativeElement.querySelector('sanring-image-cropper > div') as HTMLElement;
+
+    // An inline-block stage ignores auto margins and sits at the host's start edge.
+    expect(stage.classList).not.toContain('inline-block');
+    for (const cls of ['block', 'w-fit', 'max-w-full', 'mx-auto']) expect(stage.classList).toContain(cls);
+    expect(stage.contains(box(fixture))).toBe(true);
+  });
+
+  it('keeps the box-mode stage centered while empty', () => {
+    const fixture = TestBed.createComponent(ImageCropperTestHost);
+    fixture.componentInstance.src.set(null);
+    fixture.detectChanges();
+    const stage = fixture.nativeElement.querySelector('sanring-image-cropper > div') as HTMLElement;
+
+    expect(stage.classList).toContain('mx-auto');
+    expect(stage.classList).toContain('w-fit');
+  });
+
   it('creates a centered crop on load and exposes it through [(crop)]', () => {
     const fixture = TestBed.createComponent(ImageCropperTestHost);
     loadImage(fixture);
@@ -370,6 +391,12 @@ describe('ImageCropperComponent pan-zoom mode', () => {
     expect(image.style.width).toBe('160%');
     expect(image.style.left).toBe('-30%');
     expect(fixture.nativeElement.querySelector('[data-handle]')).toBeNull();
+  });
+
+  it('centers the pan-zoom stage horizontally', () => {
+    const { stage } = setup();
+    expect(stage.classList).toContain('block');
+    expect(stage.classList).toContain('mx-auto');
   });
 
   it('drags the image: the crop moves the opposite way and stays inside the image', () => {
