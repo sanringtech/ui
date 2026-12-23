@@ -42,6 +42,12 @@ export const datePickerPage = {
           level: 3,
         },
         {
+          id: 'example-day',
+          titleKey: 'datePicker.demo.day',
+          descriptionKey: 'datePicker.demo.day.description',
+          level: 3,
+        },
+        {
           id: 'example-disabled',
           titleKey: 'datePicker.demo.disabled',
           descriptionKey: 'datePicker.demo.disabled.description',
@@ -113,9 +119,21 @@ export const datePickerPage = {
     },
     {
       property: 'granularity',
-      type: "'month' | 'quarter' | 'year'",
+      type: "'day' | 'month' | 'quarter' | 'year'",
       defaultValue: "'month'",
       descriptionKey: 'datePicker.api.granularity.description',
+    },
+    {
+      property: 'min',
+      type: 'Date | null | undefined',
+      defaultValue: 'undefined',
+      descriptionKey: 'datePicker.api.min.description',
+    },
+    {
+      property: 'max',
+      type: 'Date | null | undefined',
+      defaultValue: 'undefined',
+      descriptionKey: 'datePicker.api.max.description',
     },
     {
       property: 'mode',
@@ -298,6 +316,12 @@ export class ExampleComponent {}`,
   (selectedDatesChange)="onMultiSelect($event)"
 />
 <button type="button" (click)="picker.clear()">清空</button>`,
+  day: `<sanring-date-picker
+  granularity="day"
+  [min]="today"
+  [max]="inSixtyDays"
+  [(ngModel)]="visitDate"
+/>`,
   disabled: `const isPastYear = (date: Date) => date.getFullYear() < 2026;
 
 <sanring-date-picker

@@ -56,6 +56,7 @@
         "combobox",
         "command",
         "context-menu",
+        "date-field",
         "date-picker",
         "dialog",
         "dropdown-menu",
@@ -308,7 +309,7 @@
       ],
       "peerDependencies": {
         "@lucide/angular": "^1.18.0",
-        "@sanring/date-picker-core": "^0.5.0",
+        "@sanring/date-picker-core": "^0.6.0",
         "@angular/cdk": "^22.0.0",
         "@angular/forms": "^22.0.0"
       },
@@ -322,8 +323,33 @@
       ]
     },
     {
+      "name": "date-field",
+      "description": "Material 3 docked date picker: an outlined text field with typed yyyy/MM/dd input (parsed and validated against min/max/disabled dates) and a trailing calendar button that opens a modal calendar dialog.",
+      "sharedDeps": [
+        "component-styles",
+        "cva-base",
+        "utils"
+      ],
+      "componentDeps": [
+        "calendar",
+        "field"
+      ],
+      "peerDependencies": {
+        "@lucide/angular": "^1.18.0",
+        "@sanring/date-picker-core": "^0.6.0",
+        "@angular/cdk": "^22.0.0",
+        "@angular/forms": "^22.0.0"
+      },
+      "files": [
+        "date-field/date-field.component.ts",
+        "date-field/date-field.styles.ts",
+        "date-field/date-field.type.ts",
+        "date-field/index.ts"
+      ]
+    },
+    {
       "name": "date-picker",
-      "description": "A Month/Quarter/Year picker for single, range, or multi selection.",
+      "description": "A Day/Month/Quarter/Year picker for single, range, or multi selection (day granularity renders the calendar; single and range only).",
       "sharedDeps": [
         "cva-base",
         "utils"
@@ -333,7 +359,7 @@
         "field"
       ],
       "peerDependencies": {
-        "@sanring/date-picker-core": "^0.5.0",
+        "@sanring/date-picker-core": "^0.6.0",
         "@angular/cdk": "^22.0.0",
         "@angular/forms": "^22.0.0"
       },

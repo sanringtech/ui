@@ -14,6 +14,7 @@ export const FieldType = {
   fileUpload: 'file-upload',
   calendar: 'calendar',
   datePicker: 'date-picker',
+  dateField: 'date-field',
   colorPicker: 'color-picker',
   richTextEditor: 'rich-text-editor',
 } as const;

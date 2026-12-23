@@ -28,6 +28,11 @@ import {
 } from '../../../layouts/component-page';
 import { datePickerPage, datePickerPageExamples } from './date-picker.docs';
 
+function startOfToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
 const EN_LOCALE: CalendarLocale = {
   weekStartsOn: 0,
   weekdayLabels: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
@@ -251,6 +256,32 @@ interface DatePickerPreset {
             </app-component-page-code-previewer>
           </app-component-page-section>
 
+          <app-component-page-section [section]="section('example-day')">
+            <app-component-page-code-previewer [code]="examples.day" language="angular-html">
+              <div
+                previewer
+                class="flex w-full flex-col items-center gap-3"
+                data-testid="date-picker-day-demo"
+              >
+                <div
+                  class="w-full max-w-[22rem] rounded-[var(--sanring-radius)] border border-[var(--docs-border)] p-4"
+                >
+                  <sanring-date-picker
+                    granularity="day"
+                    [ariaLabel]="i18n.t('datePicker.demo.day')"
+                    [min]="dayMin"
+                    [max]="dayMax"
+                    [locale]="datePickerLocale()"
+                    (selectedDateChange)="daySelected = $event"
+                  />
+                </div>
+                <span class="text-sm text-[var(--docs-muted)]">
+                  {{ singleSelectionText(daySelected) }}
+                </span>
+              </div>
+            </app-component-page-code-previewer>
+          </app-component-page-section>
+
           <app-component-page-section [section]="section('example-disabled')">
             <app-component-page-code-previewer [code]="examples.disabled" language="angular-html">
               <div previewer class="flex w-full flex-col items-center gap-3">
@@ -469,6 +500,13 @@ export class DatePickerPageComponent {
   };
 
   basicSelected: Date | null = null;
+  daySelected: Date | null = null;
+  protected readonly dayMin = startOfToday();
+  protected readonly dayMax = new Date(
+    this.dayMin.getFullYear(),
+    this.dayMin.getMonth(),
+    this.dayMin.getDate() + 60,
+  );
   disabledSelected: Date | null = null;
   matrixSingleResult: Date | null = null;
   matrixRangeResult: DateRange = { start: null, end: null };

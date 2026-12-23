@@ -85,12 +85,17 @@ const JUMP_YEAR_RANGE_FUTURE = 50;
     '[class]': 'calendarClass()',
     '[attr.aria-invalid]': "errorState ? 'true' : null",
     '[attr.aria-describedby]': 'computedAriaDescribedBy()',
+    // Keyboard focus stays on this host (the core CalendarGridDirective moves a
+    // virtual focus ring); aria-activedescendant tells assistive tech which day
+    // that ring is on, per the WAI-ARIA grid / date picker dialog pattern.
+    '[attr.aria-activedescendant]': 'activeDescendantId()',
+    '(keydown)': 'onHostKeydown($event)',
     '(focus)': 'onFocus()',
     '(blur)': 'onBlur()',
   },
   template: `
     <div [class]="monthsWrapperClass()">
-      @for (monthGrid of engine.monthGrids(); track $index) {
+      @for (monthGrid of engine.monthGrids(); track $index; let monthIndex = $index) {
         <div class="min-w-60 flex-1">
           <sanring-popover>
             <sanring-calendar-header
@@ -100,6 +105,8 @@ const JUMP_YEAR_RANGE_FUTURE = 50;
               [labelClickable]="$first"
               [prevMonthLabel]="prevMonthLabel()"
               [nextMonthLabel]="nextMonthLabel()"
+              [prevDisabled]="!engine.canGoPrevMonth()"
+              [nextDisabled]="!engine.canGoNextMonth()"
               (prev)="engine.prevMonth()"
               (next)="engine.nextMonth()"
             />
@@ -152,13 +159,14 @@ const JUMP_YEAR_RANGE_FUTURE = 50;
           </div>
 
           <div class="grid grid-cols-7 gap-1" role="grid" [attr.aria-label]="monthLabel(monthGrid)">
-            @for (week of toWeeks(monthGrid); track $index) {
+            @for (week of toWeeks(monthGrid); track $index; let weekIndex = $index) {
               <div role="row" class="contents">
-                @for (day of week; track day.date.getTime()) {
+                @for (day of week; track day.date.getTime(); let dayIndex = $index) {
                   <button
                     type="button"
                     role="gridcell"
                     sanringCalendarDay
+                    [id]="dayCellId(monthIndex, weekIndex * 7 + dayIndex)"
                     [day]="day"
                     [size]="size()"
                   >
@@ -186,6 +194,10 @@ export class CalendarComponent extends SanringCvaBase<CalendarValue> {
   readonly monthsToDisplay = input<number>(1);
   readonly orientation = input<CalendarOrientation>('horizontal');
   readonly disabled = input<DisabledInput | undefined>(undefined);
+  /** Inclusive earliest selectable day (date-picker-core ≥0.6 `setMinDate`); null/undefined = unbounded. */
+  readonly min = input<Date | null | undefined>(undefined);
+  /** Inclusive latest selectable day (date-picker-core ≥0.6 `setMaxDate`); null/undefined = unbounded. */
+  readonly max = input<Date | null | undefined>(undefined);
   readonly allowDeselect = input<boolean>(true);
   readonly required = input(false, { transform: booleanAttribute });
   readonly ariaDescribedBy = input<string | undefined>();
@@ -196,6 +208,14 @@ export class CalendarComponent extends SanringCvaBase<CalendarValue> {
 
   readonly selectedDateChange = output<Date | null>();
   readonly selectedRangeChange = output<DateRange>();
+  /**
+   * Fires on every user pick of an enabled day — mouse click, or Enter/Space on
+   * the keyboard-focused day — even when the pick doesn't change the value
+   * (e.g. re-picking the selected day with allowDeselect=false). Unlike
+   * selectedDateChange it never fires for programmatic writes, so an overlay
+   * can use it as its "a date was chosen, close now" signal.
+   */
+  readonly dateActivated = output<Date>();
 
   protected readonly calendarClass = computed(() =>
     cn(
@@ -259,6 +279,8 @@ export class CalendarComponent extends SanringCvaBase<CalendarValue> {
     effect(() => this.engine.setSelectionMode(this.mode()));
     effect(() => this.engine.setMonthsToDisplay(this.monthsToDisplay()));
     effect(() => this.engine.setDisabled(this.effectiveDisabled()));
+    effect(() => this.engine.setMinDate(this.min() ?? null));
+    effect(() => this.engine.setMaxDate(this.max() ?? null));
     effect(() => this.engine.setAllowDeselect(this.allowDeselect()));
     effect(() => {
       const date = this.engine.selectedDate();
@@ -341,6 +363,70 @@ export class CalendarComponent extends SanringCvaBase<CalendarValue> {
   focus(options?: FocusOptions): void {
     this.elementRef.nativeElement.focus(options);
   }
+
+  /**
+   * Moves the keyboard focus ring to `date` (clamped into min/max, view pages to
+   * it). When that day is disabled, walks forward — then backward — up to a year
+   * to the nearest enabled day, so an opening overlay never parks focus on a
+   * day that can't be picked. Does not move DOM focus; call focus() for that.
+   */
+  focusDate(date: Date): void {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    let target = start;
+    if (this.engine.isDateDisabled(start)) {
+      for (let offset = 1; offset <= 366; offset++) {
+        const after = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset);
+        if (!this.engine.isDateDisabled(after)) {
+          target = after;
+          break;
+        }
+        const before = new Date(start.getFullYear(), start.getMonth(), start.getDate() - offset);
+        if (!this.engine.isDateDisabled(before)) {
+          target = before;
+          break;
+        }
+      }
+    }
+    this.engine.setFocusedDate(target);
+  }
+
+  /** Called by CalendarDayDirective after a click on an enabled day. */
+  notifyDateActivated(date: Date): void {
+    this.dateActivated.emit(date);
+  }
+
+  protected onHostKeydown(event: KeyboardEvent): void {
+    // CalendarGridDirective (hostDirective) already selected the focused day on
+    // Enter/Space; only the "user picked a day" notification is added here.
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.target !== this.elementRef.nativeElement) return;
+    const focused = this.engine.focusedDate();
+    if (focused !== null && !this.engine.isDateDisabled(focused)) {
+      this.dateActivated.emit(focused);
+    }
+  }
+
+  protected dayCellId(monthIndex: number, cellIndex: number): string {
+    return `${this.id()}-m${monthIndex}-d${cellIndex}`;
+  }
+
+  /**
+   * Id of the cell carrying the focus ring. A date can appear in two grids when
+   * several months are shown (one grid's overflow day is the next grid's
+   * in-month day) — prefer the in-month copy.
+   */
+  protected readonly activeDescendantId = computed<string | null>(() => {
+    let fallback: string | null = null;
+    const grids = this.engine.monthGrids();
+    for (let m = 0; m < grids.length; m++) {
+      const index = grids[m].findIndex((day) => day.isFocused);
+      if (index === -1) continue;
+      const id = this.dayCellId(m, index);
+      if (grids[m][index].isCurrentMonth) return id;
+      fallback ??= id;
+    }
+    return fallback;
+  });
 
   override writeValue(value: CalendarValue): void {
     if (this.mode() === 'range') {

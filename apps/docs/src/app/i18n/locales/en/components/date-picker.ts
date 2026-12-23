@@ -55,7 +55,14 @@ export const datePickerTranslations = {
   'datePicker.api.size.description': 'Size of each grid cell.',
   'datePicker.api.locale.description':
     'Overrides the injected CALENDAR_LOCALE for this instance; only monthLabels is consulted (for month-granularity cell text).',
-  'datePicker.api.granularity.description': 'Selection unit rendered by the grid.',
+  'datePicker.api.granularity.description':
+    "Selection unit rendered by the grid. 'day' renders the day calendar (sanring-calendar) and supports single and range only.",
+  'datePicker.api.min.description':
+    'Day granularity only: earliest selectable day (inclusive). Days outside the range are disabled and keyboard focus stays inside it.',
+  'datePicker.api.max.description': 'Day granularity only: latest selectable day (inclusive).',
+  'datePicker.demo.day': 'Day granularity',
+  'datePicker.demo.day.description':
+    'granularity="day" renders the day calendar while sanring-date-picker stays the form control; here only the next 60 days are selectable. For typed input use sanring-date-field.',
   'datePicker.api.mode.description':
     'Selection behavior: single value, a range, or multiple independent values.',
   'datePicker.api.quarterLabels.description':

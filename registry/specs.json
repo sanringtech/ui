@@ -1531,6 +1531,172 @@
       "Open/close is driven by right-click events or programmatically via the open(x, y) method on the ContextMenuComponent."
     ]
   },
+  "date-field": {
+    "name": "date-field",
+    "title": "Date Field",
+    "description": "Material 3 docked date picker: type a date or pick it from a calendar dialog under the field.",
+    "aliases": [
+      "datepicker",
+      "date input",
+      "date text field",
+      "docked date picker"
+    ],
+    "example": "<label for=\"visit-date\">Visit date</label>\n<sanring-date-field id=\"visit-date\" [(ngModel)]=\"visitDate\" />",
+    "usageImport": "import { Component } from '@angular/core';\nimport { FormsModule } from '@angular/forms';\nimport { CALENDAR_LOCALE, CALENDAR_LOCALE_ZH_HANT_TW } from '@sanring/date-picker-core';\nimport { DateFieldComponent } from './components/ui/date-field';\n\n@Component({\n  imports: [DateFieldComponent, FormsModule],\n  providers: [{ provide: CALENDAR_LOCALE, useValue: CALENDAR_LOCALE_ZH_HANT_TW }],\n})\nexport class ExampleComponent {\n  visitDate: Date | null = null;\n}",
+    "api": [
+      {
+        "property": "id",
+        "type": "string",
+        "defaultValue": "auto-generated",
+        "description": "Id of the inner text input, so an external <label for> works."
+      },
+      {
+        "property": "format",
+        "type": "string",
+        "defaultValue": "'yyyy/MM/dd'",
+        "description": "Display / parse pattern. Tokens yyyy, MM, M, dd, d; other characters are literals. MM/dd also accept one digit."
+      },
+      {
+        "property": "placeholder",
+        "type": "string | undefined",
+        "defaultValue": "format",
+        "description": "Placeholder; defaults to the format."
+      },
+      {
+        "property": "min",
+        "type": "Date | null | undefined",
+        "defaultValue": "undefined",
+        "description": "Earliest selectable or typeable day (inclusive)."
+      },
+      {
+        "property": "max",
+        "type": "Date | null | undefined",
+        "defaultValue": "undefined",
+        "description": "Latest selectable or typeable day (inclusive)."
+      },
+      {
+        "property": "disabled",
+        "type": "boolean",
+        "defaultValue": "false",
+        "description": "Disables the whole control (input and button)."
+      },
+      {
+        "property": "disabledDates",
+        "type": "DisabledInput | undefined",
+        "defaultValue": "undefined",
+        "description": "Individual unavailable days: a Date, Date[], { from, to } or predicate (OR-combined)."
+      },
+      {
+        "property": "readonly",
+        "type": "boolean",
+        "defaultValue": "false",
+        "description": "Shows the value but blocks typing and the calendar."
+      },
+      {
+        "property": "required",
+        "type": "boolean",
+        "defaultValue": "false",
+        "description": "Sets required / aria-required on the input."
+      },
+      {
+        "property": "locale",
+        "type": "CalendarLocale | undefined",
+        "defaultValue": "undefined",
+        "description": "CalendarLocale for the calendar; falls back to the CALENDAR_LOCALE provider, then zh-Hant-TW."
+      },
+      {
+        "property": "weekStartsOn",
+        "type": "0–6 | undefined",
+        "defaultValue": "undefined",
+        "description": "Overrides the locale first day of the week (0 = Sunday)."
+      },
+      {
+        "property": "ariaLabel / ariaLabelledBy / ariaDescribedBy",
+        "type": "string | undefined",
+        "defaultValue": "undefined",
+        "description": "Accessible name / description for the text input."
+      },
+      {
+        "property": "openLabel",
+        "type": "string",
+        "defaultValue": "'選擇日期'",
+        "description": "Accessible name of the calendar button."
+      },
+      {
+        "property": "dialogLabel",
+        "type": "string",
+        "defaultValue": "'選擇日期'",
+        "description": "Accessible name of the calendar dialog."
+      },
+      {
+        "property": "selectedDateChange",
+        "type": "EventEmitter<Date | null>",
+        "defaultValue": "—",
+        "description": "Emits the committed Date (or null)."
+      },
+      {
+        "property": "parseErrorChange",
+        "type": "EventEmitter<'invalid' | 'min' | 'max' | 'disabled' | null>",
+        "defaultValue": "—",
+        "description": "Emits 'invalid' | 'min' | 'max' | 'disabled' after a rejected commit, null once it is valid again."
+      },
+      {
+        "property": "openedChange",
+        "type": "EventEmitter<boolean>",
+        "defaultValue": "—",
+        "description": "Emits when the calendar dialog opens or closes."
+      },
+      {
+        "property": "open()",
+        "type": "(): void",
+        "defaultValue": "—",
+        "description": "Opens the calendar dialog."
+      },
+      {
+        "property": "close(restoreFocus?)",
+        "type": "(restoreFocus = true): void",
+        "defaultValue": "—",
+        "description": "Closes it; restoreFocus returns focus to the calendar button."
+      }
+    ],
+    "keyboard": [
+      {
+        "keys": "Enter",
+        "action": "In the input: parse the typed text. In the calendar: pick the focused day and close."
+      },
+      {
+        "keys": "Alt + ↓",
+        "action": "In the input: open the calendar."
+      },
+      {
+        "keys": "↑ / ↓ / ← / →",
+        "action": "Move one day / one week; pages months automatically, never past min/max."
+      },
+      {
+        "keys": "Page Up / Page Down",
+        "action": "Same day in the previous / next month."
+      },
+      {
+        "keys": "Home / End",
+        "action": "First / last day of the week."
+      },
+      {
+        "keys": "Escape",
+        "action": "Close the calendar and return focus to the calendar button."
+      }
+    ],
+    "accessibility": [
+      "The id, aria-label, aria-labelledby and aria-describedby land on the text input.",
+      "The calendar button has aria-haspopup=\"dialog\" and aria-expanded.",
+      "The panel is role=\"dialog\" with aria-modal=\"true\" and an aria-label (WAI-ARIA APG Date Picker Dialog); focus moves to the selected day (or today / the nearest enabled day), Tab stays inside, and the focused day is exposed through aria-activedescendant.",
+      "Errors set aria-invalid; show the message yourself and link it with ariaDescribedBy."
+    ],
+    "stateModel": [
+      "Implements ControlValueAccessor and Validator.",
+      "Value type Date | null.",
+      "A rejected text sets the value to null and the control error { sanringDateField: { error } }."
+    ]
+  },
   "date-picker": {
     "name": "date-picker",
     "title": "Date Picker",
@@ -1567,9 +1733,21 @@
       },
       {
         "property": "granularity",
-        "type": "'month' | 'quarter' | 'year'",
+        "type": "'day' | 'month' | 'quarter' | 'year'",
         "defaultValue": "'month'",
-        "description": "Selection unit rendered by the grid."
+        "description": "Selection unit rendered by the grid. 'day' renders the day calendar (sanring-calendar) and supports single and range only."
+      },
+      {
+        "property": "min",
+        "type": "Date | null | undefined",
+        "defaultValue": "undefined",
+        "description": "Day granularity only: earliest selectable day (inclusive). Days outside the range are disabled and keyboard focus stays inside it."
+      },
+      {
+        "property": "max",
+        "type": "Date | null | undefined",
+        "defaultValue": "undefined",
+        "description": "Day granularity only: latest selectable day (inclusive)."
       },
       {
         "property": "mode",

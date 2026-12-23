@@ -21,6 +21,7 @@ import { cn } from '../shared/utils';
         type="button"
         class="active:brightness-90"
         [attr.aria-label]="prevMonthLabel()"
+        [disabled]="prevDisabled()"
         (click)="prev.emit()"
       >
         <svg lucideChevronLeft [size]="18"></svg>
@@ -49,6 +50,7 @@ import { cn } from '../shared/utils';
         type="button"
         class="active:brightness-90"
         [attr.aria-label]="nextMonthLabel()"
+        [disabled]="nextDisabled()"
         (click)="next.emit()"
       >
         <svg lucideChevronRight [size]="18"></svg>
@@ -65,6 +67,9 @@ export class CalendarHeaderComponent {
   readonly labelClickable = input(false);
   readonly prevMonthLabel = input('上一月');
   readonly nextMonthLabel = input('下一月');
+  /** Disables the previous button, e.g. when the previous month is entirely before `min`. */
+  readonly prevDisabled = input(false);
+  readonly nextDisabled = input(false);
   readonly class = input<string | undefined>();
 
   readonly prev = output<void>();

@@ -261,6 +261,13 @@ export const routes: Routes = [
                   ),
               },
               {
+                path: 'date-field',
+                loadComponent: () =>
+                  import('./pages/components/date-field/date-field-page.component').then(
+                    (m) => m.DateFieldPageComponent,
+                  ),
+              },
+              {
                 path: 'date-picker',
                 loadComponent: () =>
                   import('./pages/components/date-picker/date-picker-page.component').then(

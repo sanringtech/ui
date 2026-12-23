@@ -29,6 +29,7 @@ const ALIASES = {
   command: ['command palette', 'cmdk'],
   'context-menu': ['right-click', 'right click'],
   'date-picker': ['datepicker'],
+  'date-field': ['datepicker', 'date input', 'date text field', 'docked date picker'],
   calendar: ['datepicker'],
   'otp-input': ['pin', 'verification code'],
   'file-upload': ['uploader'],

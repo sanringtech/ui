@@ -19,6 +19,7 @@ export * from './lib/components/combobox';
 export * from './lib/components/context-menu';
 export * from './lib/components/badge';
 export * from './lib/components/calendar';
+export * from './lib/components/date-field';
 export * from './lib/components/date-picker';
 export * from './lib/components/card';
 export * from './lib/components/carousel';

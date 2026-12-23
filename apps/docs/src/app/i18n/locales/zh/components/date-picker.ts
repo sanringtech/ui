@@ -47,7 +47,14 @@ export const datePickerTranslations = {
   'datePicker.api.size.description': '每個網格 cell 的尺寸。',
   'datePicker.api.locale.description':
     '覆寫此 instance 注入的 CALENDAR_LOCALE；只會用到 monthLabels（月粒度的 cell 文字）。',
-  'datePicker.api.granularity.description': '網格呈現的選取單位。',
+  'datePicker.api.granularity.description':
+    "網格呈現的選取單位。'day' 會改成渲染日曆（sanring-calendar），只支援 single 與 range。",
+  'datePicker.api.min.description':
+    '僅 day 粒度：可選的最早日期（含當天），範圍外的日期停用，鍵盤焦點不會移出範圍。',
+  'datePicker.api.max.description': '僅 day 粒度：可選的最晚日期（含當天）。',
+  'datePicker.demo.day': '日粒度（day）',
+  'datePicker.demo.day.description':
+    'granularity="day" 直接渲染日曆，表單值仍由 sanring-date-picker 這個 CVA 輸出；這裡限制只能選今天起 60 天內。要打字輸入日期請用 sanring-date-field。',
   'datePicker.api.mode.description': '選取行為：單一值、區間，或多個獨立值。',
   'datePicker.api.quarterLabels.description': '四個季度 cell 的顯示文字，依財務季度順序排列。',
   'datePicker.api.yearsToDisplay.description': '年粒度滑動視窗顯示的 cell 數量。',

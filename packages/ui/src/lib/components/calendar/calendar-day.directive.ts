@@ -17,6 +17,10 @@ import { CalendarSize } from './calendar.type';
     // moved here instead of living on the group host.
     '[attr.aria-required]': 'calendar.fieldRequired ? "true" : null',
     '[attr.aria-label]': 'ariaLabel()',
+    // Single tab stop (WAI-ARIA grid pattern): keyboard users Tab to the
+    // calendar host and move between days with the arrow keys; the 42 day
+    // buttons stay mouse-clickable but are not individual tab stops.
+    tabindex: '-1',
     '[class]': 'dayClass()',
   },
 })
@@ -59,6 +63,8 @@ export class CalendarDayDirective {
 
   @HostListener('click')
   protected onClick(): void {
-    this.engine.selectDate(this.day().date);
+    const { date, isDisabled } = this.day();
+    this.engine.selectDate(date);
+    if (!isDisabled) this.calendar.notifyDateActivated(date);
   }
 }
